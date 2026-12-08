@@ -3,6 +3,7 @@ package xyz.nikitacartes.easyauth.integrations;
 //? if fabric && >=26.4 {
 /*import net.fabricmc.fabric.api.permission.v1.PermissionContext;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 *///?}
 //? if >= 1.21.11 {
@@ -37,7 +38,7 @@ public class EasyAuthPermissions {
     public static @NotNull Predicate<CommandSourceStack> require(@NotNull String permission, boolean defaultValue) {
         //? if fabric && >=26.4 {
         /*return PermissionPredicates.custom(context -> {
-            CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+            CommandSourceStack source = commandSource(context);
             return source != null && technicalConfig.permissionsLoaded
                     ? check(source, permission, defaultValue) : defaultValue;
         }, defaultValue);
@@ -65,7 +66,7 @@ public class EasyAuthPermissions {
             default -> throw new IllegalArgumentException("Invalid permission level: " + defaultRequiredLevel);
         };
         return PermissionPredicates.custom(context -> {
-            CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+            CommandSourceStack source = commandSource(context);
             return source == null ? context.permissionLevel().isEqualOrHigherThan(level)
                     : technicalConfig.permissionsLoaded ? check(source, permission, level)
                     : vanillaOp(source, defaultRequiredLevel);
@@ -83,6 +84,18 @@ public class EasyAuthPermissions {
         }
         //?}
     }
+
+    //? if fabric && >=26.4 {
+    /*private static CommandSourceStack commandSource(PermissionContext context) {
+        // Player suggestion contexts can return a CommandSource, not a stack, for this key.
+        Object value = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+        if (value instanceof CommandSourceStack source) {
+            return source;
+        }
+        return context.get(PermissionContext.ENTITY) instanceof ServerPlayer player
+                ? player.createCommandSourceStack() : null;
+    }
+    *///?}
 
     private static boolean vanillaOp(CommandSourceStack source, int level) {
         //? if >= 1.21.11 {

@@ -21,4 +21,22 @@ public class EasyAuthMixinTest {
         MixinEnvironment.getCurrentEnvironment().audit();
         context.succeed();
     }
+
+    //? if >=26.4 {
+    /*@GameTest
+    public void buildsCommandSuggestionsForNonOperator(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var source = player.createCommandSourceStack();
+        var commands = source.getServer().getCommands();
+        commands.suggestionBox().toPacket(player);
+
+        helper.assertTrue(xyz.nikitacartes.easyauth.integrations.EasyAuthPermissions
+                        .require("easyauth.commands.login", true).test(source),
+                net.minecraft.network.chat.Component.literal("Non-operators must be allowed to log in"));
+        helper.assertTrue(!xyz.nikitacartes.easyauth.integrations.EasyAuthPermissions
+                        .require("easyauth.commands.auth.root", 3).test(source),
+                net.minecraft.network.chat.Component.literal("Non-operators must not gain admin access"));
+        helper.succeed();
+    }
+    *///?}
 }

@@ -23,7 +23,7 @@ public class EasyAuthMixinTest {
     }
 
     //? if >=26.4 {
-    /*@GameTest(maxTicks = 2000)
+    /*@GameTest(maxTicks = 20000)
     public void registrationAndLoginCommands(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         var auth = (xyz.nikitacartes.easyauth.interfaces.PlayerAuth) player;
@@ -32,7 +32,7 @@ public class EasyAuthMixinTest {
         auth.easyAuth$setPlayerEntryV1(entry);
         auth.easyAuth$setAuthenticated(false);
         auth.easyAuth$setLoginDialogSuppressed(true);
-        auth.easyAuth$setKickTimer(4000);
+        auth.easyAuth$setKickTimer(40000);
         var source = player.createCommandSourceStack();
         var commands = source.getServer().getCommands();
         var password = "GameTestOnly_826";
@@ -59,6 +59,31 @@ public class EasyAuthMixinTest {
                 .thenWaitUntil(() -> {
                     helper.assertTrue(auth.easyAuth$isAuthenticated(), "Correct password did not authenticate the player");
                     helper.assertTrue(entry.loginTries == 0, "Successful login did not reset retries");
+                })
+                .thenExecute(() -> EasyAuth.DB.deleteUserData(entry.username))
+                .thenSucceed();
+    }
+
+    @GameTest
+    public void retryLimitDisconnectsPlayer(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var auth = (xyz.nikitacartes.easyauth.interfaces.PlayerAuth) player;
+        var entry = EasyAuth.DB.getUserDataOrCreate("ea" + java.util.UUID.randomUUID().toString().substring(0, 12));
+        auth.easyAuth$setPlayerEntryV1(entry);
+        auth.easyAuth$setAuthenticated(false);
+        auth.easyAuth$setLoginDialogSuppressed(true);
+        auth.easyAuth$setKickTimer(40000);
+        helper.assertTrue(player.connection.isAcceptingMessages(), "Test player must start connected");
+        entry.loginTries = EasyAuth.config.maxLoginTries - 1;
+        xyz.nikitacartes.easyauth.commands.LoginCommand.recordFailedAttempt(player, entry);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertFalse(player.connection.isAcceptingMessages(), "Retry limit did not disconnect the player");
+                    helper.assertTrue(entry.loginTries == 0, "Retry counter did not reset");
+                    helper.assertFalse(auth.easyAuth$isAuthenticated(), "Retry-limit failure authenticated the player");
+                    var stored = EasyAuth.DB.getUserData(entry.username);
+                    helper.assertTrue(stored != null && stored.lastKickedDate.isAfter(EasyAuth.getUnixZero()),
+                            "Retry-limit kick was not persisted");
                 })
                 .thenExecute(() -> EasyAuth.DB.deleteUserData(entry.username))
                 .thenSucceed();

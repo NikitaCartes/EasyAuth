@@ -23,7 +23,62 @@ public class EasyAuthMixinTest {
     }
 
     //? if >=26.4 {
-    /*@GameTest
+    /*@GameTest(maxTicks = 2000)
+    public void registrationAndLoginCommands(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var auth = (xyz.nikitacartes.easyauth.interfaces.PlayerAuth) player;
+        // The embedded player skips the network login hook that normally creates this row.
+        var entry = EasyAuth.DB.getUserDataOrCreate("ea" + java.util.UUID.randomUUID().toString().substring(0, 12));
+        auth.easyAuth$setPlayerEntryV1(entry);
+        auth.easyAuth$setAuthenticated(false);
+        auth.easyAuth$setLoginDialogSuppressed(true);
+        auth.easyAuth$setKickTimer(4000);
+        var source = player.createCommandSourceStack();
+        var commands = source.getServer().getCommands();
+        var password = "GameTestOnly_826";
+
+        commands.performPrefixedCommand(source, "register " + password + " NoMatch");
+        helper.assertFalse(auth.easyAuth$isAuthenticated(), "Mismatched confirmation was accepted");
+        commands.performPrefixedCommand(source, "register " + password + " " + password);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    var stored = EasyAuth.DB.getUserData(entry.username);
+                    helper.assertTrue(stored != null && !stored.password.isEmpty(), "Registration was not persisted");
+                    helper.assertFalse(stored.password.equals(password), "Password was stored in plaintext");
+                    helper.assertTrue(auth.easyAuth$isAuthenticated(), "Registration did not authenticate the player");
+                })
+                .thenExecute(() -> {
+                    auth.easyAuth$setAuthenticated(false);
+                    commands.performPrefixedCommand(source, "login WrongGameTestPassword");
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(entry.loginTries == 1, "Wrong login attempt did not count");
+                    helper.assertFalse(auth.easyAuth$isAuthenticated(), "Wrong password authenticated the player");
+                })
+                .thenExecute(() -> commands.performPrefixedCommand(source, "login " + password))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(auth.easyAuth$isAuthenticated(), "Correct password did not authenticate the player");
+                    helper.assertTrue(entry.loginTries == 0, "Successful login did not reset retries");
+                })
+                .thenExecute(() -> EasyAuth.DB.deleteUserData(entry.username))
+                .thenSucceed();
+    }
+
+    @GameTest
+    public void unauthenticatedPlayerTimesOut(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var auth = (xyz.nikitacartes.easyauth.interfaces.PlayerAuth) player;
+        auth.easyAuth$setPlayerEntryV1(EasyAuth.DB.getUserDataOrCreate("test-mock-player"));
+        auth.easyAuth$setAuthenticated(false);
+        auth.easyAuth$setLoginDialogSuppressed(true);
+        helper.assertTrue(player.connection.isAcceptingMessages(), "Test player must start connected");
+        auth.easyAuth$setKickTimer(0);
+        player.doTick();
+        helper.succeedWhen(() -> helper.assertFalse(player.connection.isAcceptingMessages(),
+                "Login timeout did not disconnect the player"));
+    }
+
+    @GameTest
     public void buildsCommandSuggestionsForNonOperator(GameTestHelper helper) {
         var player = helper.makeMockServerPlayerInLevel();
         var source = player.createCommandSourceStack();

@@ -152,6 +152,10 @@ tasks.withType<ProcessResources>().configureEach {
 }
 
 tasks.processResources {
+    val is26_4 = stonecutter.eval(stonecutter.current.version, ">=26.4")
+    val fabricLoader = project.property("loader_version").toString()
+    val fabricApi = project.property("fabric_version").toString()
+    inputs.property("dependencyConstraints", if (is26_4) listOf(fabricLoader, fabricApi) else emptyList<String>())
     inputs.property("modVersion", dynamicVersion)
     inputs.property("supportedMinecraftVersion", project.property("supported_minecraft_version"))
     inputs.property("accessWidener", awFile)
@@ -163,6 +167,15 @@ tasks.processResources {
                 "accessWidener" to awFile
             )
         )
+    }
+
+    if (is26_4) {
+        filesMatching("fabric.mod.json") {
+            filter { line ->
+                line.replace("\"fabricloader\": \">=0.18.6\"", "\"fabricloader\": \">=$fabricLoader\"")
+                    .replace("\"fabric-api\": \"*\"", "\"fabric-api\": \">=$fabricApi\"")
+            }
+        }
     }
 
     // Deobfuscated MC needs no mixin refmap.

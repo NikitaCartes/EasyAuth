@@ -7,6 +7,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "xyz.nikitacartes.easyauth.EasyAuthMixinTest",
+      "xyz.nikitacartes.easyauth.AuditStorageTest",
+      "xyz.nikitacartes.easyauth.PreLoginRestrictionsTest",
       "xyz.nikitacartes.easyauth.utils.TotpTest"
     ]
   }

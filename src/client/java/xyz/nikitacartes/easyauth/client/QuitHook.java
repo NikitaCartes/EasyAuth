@@ -30,7 +30,9 @@ public final class QuitHook {
     public static Button wrap(Button original) {
         return Button.builder(original.getMessage(), button -> {
                     RuleEngine.onQuit();
-                    //? if >=1.21.9 {
+                    //? if >=26.4 {
+                    /*original.onPress(new KeyEvent(257, 0, 0, false));
+                    *///?} else if >=1.21.9 {
                     // Synthetic Enter press (257 = GLFW_KEY_ENTER); the disconnect action ignores it.
                     original.onPress(new KeyEvent(257, 0, 0));
                     //?} else {

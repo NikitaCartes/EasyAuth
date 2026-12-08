@@ -1,3 +1,5 @@
+//~ login_profile
+//~ swing_packet
 package xyz.nikitacartes.easyauth.event;
 
 //? if < 1.21.9 {

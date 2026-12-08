@@ -214,6 +214,12 @@ public class EasyAuth {
             }
         }
 
+        //? if >=26.4 {
+        /*// Commands now copies the registration tree into separate parse and suggestion trees.
+        if (regAlias != extendedConfig.aliases.register || loginAlias != extendedConfig.aliases.login) {
+            LogInfo("Restart the server to apply changes to the register/login command aliases.");
+        }
+        *///?} else {
         Commands serverCommandManager = server.getCommands();
         try {
             Field literalsField = CommandNode.class.getDeclaredField("literals");
@@ -251,6 +257,7 @@ public class EasyAuth {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             serverCommandManager.sendCommands(player);
         }
+        //?}
     }
 
     public static ZonedDateTime getUnixZero() {

@@ -2,7 +2,7 @@ plugins {
     id("java")
     id("java-library")
     kotlin("jvm") version "2.4.0"
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
     id("com.google.devtools.ksp") version "2.3.9"
     id("dev.kikugie.fletching-table.fabric") version "0.1.0-alpha.22"
     id("com.gradleup.shadow") version "9.4.2"
@@ -30,6 +30,7 @@ repositories {
 base.archivesName = "${property("mod_id")}-fabric-mc${property("minecraft_version")}"
 
 val awFile = when {
+    stonecutter.eval(stonecutter.current.version, ">=26.4") -> "easyauth.26.4.accesswidener"
     stonecutter.eval(stonecutter.current.version, ">=26.1") -> "easyauth.26.1.accesswidener"
     else -> throw GradleException("Access widener is missing for Minecraft ${stonecutter.current.version})")
 }
@@ -151,6 +152,13 @@ tasks.withType<ProcessResources>().configureEach {
 }
 
 tasks.processResources {
+    val is26_4 = stonecutter.eval(stonecutter.current.version, ">=26.4")
+    val fabricLoader = project.property("loader_version").toString()
+    val fabricApi = project.property("fabric_version").toString()
+    inputs.property("dependencyConstraints", if (is26_4) listOf(fabricLoader, fabricApi) else emptyList<String>())
+    inputs.property("modVersion", dynamicVersion)
+    inputs.property("supportedMinecraftVersion", project.property("supported_minecraft_version"))
+    inputs.property("accessWidener", awFile)
     filesMatching("fabric.mod.json") {
         expand(
             mapOf(
@@ -159,6 +167,15 @@ tasks.processResources {
                 "accessWidener" to awFile
             )
         )
+    }
+
+    if (is26_4) {
+        filesMatching("fabric.mod.json") {
+            filter { line ->
+                line.replace("\"fabricloader\": \">=0.18.6\"", "\"fabricloader\": \">=$fabricLoader\"")
+                    .replace("\"fabric-api\": \"*\"", "\"fabric-api\": \">=$fabricApi\"")
+            }
+        }
     }
 
     // Deobfuscated MC needs no mixin refmap.

@@ -412,7 +412,12 @@ public final class RuleEngine {
                 // When the server declared the packet channel (EasyAuth 26.1+ on Fabric), wait for
                 // its hello instead — see onHello. The command fallback covers everything else.
                 if (connection != null && !EasyAuthPackets.serverSupportsPacketAuth()) {
+                    //? if >=26.4 {
+                    /*var root = connection.commandSuggestions().parse("", connection.getSuggestionsProvider())
+                            .parseResults().getContext().getRootNode();
+                    *///?} else {
                     var root = connection.getCommands().getRoot();
+                    //?}
                     boolean hasLogin = root.getChild(loginLiteral) != null;
                     boolean hasRegister = root.getChild(registerLiteral) != null;
                     if (hasLogin || hasRegister) {

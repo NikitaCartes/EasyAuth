@@ -193,7 +193,11 @@ public class ConfigScreen extends Screen {
 
             //? if >=26.1 {
             @Override
+            //? if >=26.4 {
+            /*public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            *///?} else {
             public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            //?}
                 int y = this.getContentYMiddle() - 9 / 2;
                 graphics.text(ConfigScreen.this.font, address, this.getContentX(), y, -1);
                 graphics.text(ConfigScreen.this.font, summary,

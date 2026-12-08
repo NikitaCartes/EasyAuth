@@ -1,3 +1,4 @@
+//~ login_profile
 package xyz.nikitacartes.easyauth.mixin;
 
 import com.mojang.authlib.GameProfile;
@@ -11,6 +12,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//? if >=26.4 {
+/*import org.spongepowered.asm.mixin.injection.ModifyVariable;
+*///?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.nikitacartes.easyauth.EasyAuth;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
@@ -30,7 +34,7 @@ import static xyz.nikitacartes.easyauth.utils.EasyLogger.*;
 public abstract class ServerLoginPacketListenerImplMixin {
     //? if >= 1.20.2 {
     @Shadow
-    public GameProfile authenticatedProfile;
+    private GameProfile authenticatedProfile;
     //?} else {
     /*@Shadow
     public GameProfile gameProfile;
@@ -45,6 +49,15 @@ public abstract class ServerLoginPacketListenerImplMixin {
 
     @Unique
     private static final Pattern pattern = Pattern.compile("^[a-zA-Z0-9_]{1,16}$");
+
+    //? if >=26.4 {
+    /*// Fabric fires QUERY_START after tick has already read the profile argument.
+    @ModifyVariable(method = "verifyLoginAndFinishConnectionSetup(Lcom/mojang/authlib/GameProfile;)V",
+            at = @At("HEAD"), argsOnly = true)
+    private GameProfile easyAuth$useProfileAfterLoginQueries(GameProfile profile) {
+        return this.authenticatedProfile != null ? this.authenticatedProfile : profile;
+    }
+    *///?}
 
     /**
      * Checks whether the player has purchased an account.

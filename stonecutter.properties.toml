@@ -196,6 +196,19 @@ supported_minecraft_version = ">=26.2-"
 # compile-only dependency of the client source set (EasyAuthClientModMenu)
 modmenu_version = "20.0.0-alpha.1"
 
+[fabric."26.4"]
+minecraft_version = "26.4"
+loader_version = "0.20.1"
+fabric_version = "0.169.2+26.4"
+server_translations_version = "3.2.0+26.3"
+fabric_permissions_version = "0.7.2"
+floodgate_api_version = "2.2.4-SNAPSHOT"
+vanish_version = "1.6.15+26.2"
+display_name = "[26.4]"
+supported_versions = "26.4"
+supported_minecraft_version = ">=26.4 <26.5"
+modmenu_version = "22.0.0-beta.2"
+
 # ---------------------------------------------------------------------------
 # NeoForge (build.neoforge.gradle.kts: ModDevGradle).
 #   neoforge_version  https://projects.neoforged.net/neoforged/neoforge

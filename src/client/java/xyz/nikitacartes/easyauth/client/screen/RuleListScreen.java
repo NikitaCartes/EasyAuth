@@ -161,7 +161,11 @@ public class RuleListScreen extends Screen {
 
             //? if >=26.1 {
             @Override
+            //? if >=26.4 {
+            /*public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            *///?} else {
             public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            //?}
                 int y = this.getContentYMiddle() - 9 / 2;
                 graphics.text(RuleListScreen.this.font, address, this.getContentX(), y, -1);
                 graphics.text(RuleListScreen.this.font, summary,

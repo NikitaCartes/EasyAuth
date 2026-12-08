@@ -7,6 +7,14 @@ stonecutter active "26.2-fabric"
 stonecutter parameters {
     constants.match(current.project.substringAfterLast('-'), "fabric", "neoforge")
 
+    replacements.string(current.parsed >= "26.4", "login_profile") {
+        replace("authenticatedProfile", "resolvedUserProfile")
+    }
+
+    replacements.string(current.parsed >= "26.3", "swing_packet") {
+        replace("ServerboundSwingPacket", "ServerboundPunchPacket")
+    }
+
     replacements.string(current.parsed >= "1.21.11", "resource_location") {
         replace("ResourceLocation", "Identifier")
         replace("location()", "identifier()")

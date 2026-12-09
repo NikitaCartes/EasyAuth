@@ -9,6 +9,15 @@
 - Check how offline players work if they try to connect with a taken online account
 
 ---
+### 3.5.3
+##### Minecraft 1.19.4, 1.20[.X], 1.21[.X], 26.[X] on Fabric and NeoForge (1.21+)
+#### Add
+- Minecraft 26.4 support on Fabric and NeoForge
+
+#### Changes
+- NeoForge 26.4: EasyAuth commands check only the vanilla operator level. LuckPerms nodes (`easyauth.commands.*`) have no effect, because NeoForge 26.4 and LuckPerms do not support the new command permission checks yet
+
+---
 ### 3.5.2
 ##### Minecraft 1.19.4, 1.20[.X], 1.21[.X], 26.[X] on Fabric and NeoForge (1.21+)
 #### Fix

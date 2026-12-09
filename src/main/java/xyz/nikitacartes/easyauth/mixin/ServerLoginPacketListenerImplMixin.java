@@ -27,10 +27,13 @@ import static xyz.nikitacartes.easyauth.utils.EasyLogger.*;
 
 @Mixin(ServerLoginPacketListenerImpl.class)
 public abstract class ServerLoginPacketListenerImplMixin {
-    //? if >= 1.20.2 {
+    //? if >=26.4 {
     @Shadow
+    public GameProfile resolvedUserProfile;
+    //?} elif >= 1.20.2 {
+    /*@Shadow
     public GameProfile authenticatedProfile;
-    //?} else {
+    *///?} else {
     /*@Shadow
     public GameProfile gameProfile;
     *///?}
@@ -81,9 +84,11 @@ public abstract class ServerLoginPacketListenerImplMixin {
                 if (playerData.onlineAccount == PlayerEntryV1.OnlineAccount.FALSE) {
                     LogDebug("Player " + username + " is forced to be offline");
 
-                    //? if >= 1.20.2 {
-                    this.authenticatedProfile = getGameProfile(packet.name());
-                    //?} else {
+                    //? if >=26.4 {
+                    this.resolvedUserProfile = getGameProfile(packet.name());
+                    //?} elif >= 1.20.2 {
+                    /*this.authenticatedProfile = getGameProfile(packet.name());
+                    *///?} else {
                     /*this.gameProfile = getGameProfile(packet.name());
                     *///?}
                     // Set the state after the profile: tick() on the server thread reads the profile when it sees the state
@@ -102,9 +107,11 @@ public abstract class ServerLoginPacketListenerImplMixin {
                     playerData.onlineAccount = PlayerEntryV1.OnlineAccount.FALSE;
                     playerData.update();
 
-                    //? if >= 1.20.2 {
-                    this.authenticatedProfile = getGameProfile(packet.name());
-                    //?} else {
+                    //? if >=26.4 {
+                    this.resolvedUserProfile = getGameProfile(packet.name());
+                    //?} elif >= 1.20.2 {
+                    /*this.authenticatedProfile = getGameProfile(packet.name());
+                    *///?} else {
                     /*this.gameProfile = getGameProfile(packet.name());
                     *///?}
                     state = getReadyState();
@@ -129,9 +136,11 @@ public abstract class ServerLoginPacketListenerImplMixin {
                                 playerData.update();
                             }
                         }
-                        //? if >= 1.20.2 {
-                        this.authenticatedProfile = getGameProfile(packet.name());
-                        //?} else {
+                        //? if >=26.4 {
+                        this.resolvedUserProfile = getGameProfile(packet.name());
+                        //?} elif >= 1.20.2 {
+                        /*this.authenticatedProfile = getGameProfile(packet.name());
+                        *///?} else {
                         /*this.gameProfile = getGameProfile(packet.name());
                         *///?}
                         state = getReadyState();

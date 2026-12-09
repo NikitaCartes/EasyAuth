@@ -2,11 +2,11 @@ plugins {
     id("java")
     id("java-library")
     kotlin("jvm") version "2.2.10"
-    id("fabric-loom") version "1.17-SNAPSHOT"
+    id("fabric-loom") version "1.19-SNAPSHOT"
     id("com.google.devtools.ksp") version "2.3.9"
     id("dev.kikugie.fletching-table.fabric") version "0.1.0-alpha.22"
     id("com.gradleup.shadow") version "9.4.2"
-    id("me.modmuss50.mod-publish-plugin") version "2.1.1"
+    id("me.modmuss50.mod-publish-plugin") version "2.2.0"
 }
 
 val baseVersion = property("mod_version").toString()
@@ -146,6 +146,7 @@ tasks.shadowJar {
 
     configurations = listOf(project.configurations.shadow.get())
     from(sourceSets.main.get().output)
+    from(rootProject.file("LICENSE"))
 }
 
 tasks.remapJar {
@@ -153,15 +154,12 @@ tasks.remapJar {
     inputFile.set(tasks.shadowJar.get().archiveFile)
 }
 
-tasks.jar {
-    from("LICENCE")
-}
-
 tasks.withType<ProcessResources>().configureEach {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
 
 tasks.processResources {
+    exclude("META-INF/neoforge.mods.toml")
     filesMatching("fabric.mod.json") {
         expand(
             mapOf(

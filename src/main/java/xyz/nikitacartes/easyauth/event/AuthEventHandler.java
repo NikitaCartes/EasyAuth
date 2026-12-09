@@ -559,15 +559,19 @@ public class AuthEventHandler {
     }
 
     public static void onPreLogin(ServerLoginPacketListenerImpl netHandler) {
-        //? if >= 1.20.2 {
-        if (extendedConfig.forcedOfflineUuid && netHandler.authenticatedProfile != null) {
+        //? if >=26.4 {
+        if (extendedConfig.forcedOfflineUuid && netHandler.resolvedUserProfile != null) {
+            netHandler.resolvedUserProfile = UUIDUtil.createOfflineProfile(netHandler.resolvedUserProfile.name());
+        }
+        //?} elif >= 1.20.2 {
+        /*if (extendedConfig.forcedOfflineUuid && netHandler.authenticatedProfile != null) {
             //? if >= 1.21.9 {
             netHandler.authenticatedProfile = UUIDUtil.createOfflineProfile(netHandler.authenticatedProfile.name());
             //?} else {
-            /*netHandler.authenticatedProfile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(netHandler.authenticatedProfile.getName()), netHandler.authenticatedProfile.getName());
-            *///?}
+            /^netHandler.authenticatedProfile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(netHandler.authenticatedProfile.getName()), netHandler.authenticatedProfile.getName());
+            ^///?}
         }
-        //?} else {
+        *///?} else {
         /*if (extendedConfig.forcedOfflineUuid && netHandler.gameProfile != null) {
             netHandler.gameProfile = netHandler.createFakeProfile(netHandler.gameProfile);
         }

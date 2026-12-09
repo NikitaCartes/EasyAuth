@@ -5,7 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
-import xyz.nikitacartes.easyauth.integrations.FabricPermissions;
+import xyz.nikitacartes.easyauth.integrations.AuthPermissions;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
 import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
@@ -13,8 +13,13 @@ import xyz.nikitacartes.easyauth.utils.IpLimitManager;
 
 import java.time.ZonedDateTime;
 
-import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+//? if >=26.4 {
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.string;
+//?} else {
+/*import static com.mojang.brigadier.arguments.StringArgumentType.getString;
 import static com.mojang.brigadier.arguments.StringArgumentType.string;
+*///?}
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static xyz.nikitacartes.easyauth.EasyAuth.*;
@@ -33,7 +38,7 @@ public class RegisterCommand {
         LiteralCommandNode<CommandSourceStack> node = registerRegister(dispatcher);
         if (extendedConfig.aliases.register) {
             dispatcher.register(literal("reg")
-                    .requires(FabricPermissions.require("easyauth.commands.register", true))
+                    .requires(AuthPermissions.require("easyauth.commands.register", true))
                     .redirect(node));
         }
     }
@@ -42,7 +47,7 @@ public class RegisterCommand {
     public static LiteralCommandNode<CommandSourceStack> registerRegister(CommandDispatcher<CommandSourceStack> dispatcher) {
         if (config.enableGlobalPassword && config.singleUseGlobalPassword) {
             return dispatcher.register(literal("register")
-                    .requires(FabricPermissions.require("easyauth.commands.register", true))
+                    .requires(AuthPermissions.require("easyauth.commands.register", true))
                     .then(argument("globalPassword", string())
                             .then(argument("password", string())
                                     .then(argument("passwordAgain", string())
@@ -59,12 +64,19 @@ public class RegisterCommand {
                     }));
         } else {
             return dispatcher.register(literal("register")
-                    .requires(FabricPermissions.require("easyauth.commands.register", true))
+                    .requires(AuthPermissions.require("easyauth.commands.register", true))
                     .then(argument("password", string())
                             .then(argument("passwordAgain", string())
-                                    .executes(ctx -> register(ctx.getSource(),
-                                            getString(ctx, "password"),
-                                            getString(ctx, "passwordAgain")))
+                                    .executes(ctx -> {
+                                        // 26.4+ keeps the startup command tree, so this form outlives a switch to a single-use global password.
+                                        if (config.enableGlobalPassword && config.singleUseGlobalPassword) {
+                                            langConfig.registerRequiredWithGlobalPassword.send(ctx.getSource());
+                                            return 0;
+                                        }
+                                        return register(ctx.getSource(),
+                                                getString(ctx, "password"),
+                                                getString(ctx, "passwordAgain"));
+                                    })
                             )
                     )
                     .executes(ctx -> {
@@ -103,7 +115,8 @@ public class RegisterCommand {
                 return 0;
             }
         }
-        return 0;
+        // Stale 26.4+ tree after the single-use global password was turned off.
+        return register(source, pass1, pass2);
     }
 
     // Method called for hashing the password & writing to DB

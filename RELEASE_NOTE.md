@@ -1,7 +1,9 @@
 ### Release notes:
-#### Fix
-- No death screen for a player who left the server dead and joined again before login [#292](https://github.com/NikitaCartes/EasyAuth/issues/292)
-- NullPointerException in `ServerLoginPacketListenerImpl.tick` ("Internal server error") when an offline player joins: the login state was set before the player profile
+#### Add
+- Minecraft 26.4 support on Fabric and NeoForge
+
+#### Changes
+- NeoForge 26.4: EasyAuth commands check only the vanilla operator level. LuckPerms nodes (`easyauth.commands.*`) have no effect, because NeoForge 26.4 and LuckPerms do not support the new command permission checks yet
 
 ---
 

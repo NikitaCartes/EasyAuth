@@ -19,7 +19,7 @@ import net.minecraft.resources.Identifier;
 *///?}
 import net.minecraft.server.level.ServerPlayer;
 import xyz.nikitacartes.easyauth.config.deprecated.AuthConfig;
-import xyz.nikitacartes.easyauth.integrations.FabricPermissions;
+import xyz.nikitacartes.easyauth.integrations.AuthPermissions;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.utils.AuthHelper;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
@@ -30,9 +30,15 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
+//? if >=26.4 {
+import static net.minecraft.commands.arguments.BooleanArgument.bool;
+import static net.minecraft.commands.arguments.BooleanArgument.getBool;
+import static net.minecraft.commands.arguments.StringArgument.*;
+//?} else {
+/*import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
 import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
 import static com.mojang.brigadier.arguments.StringArgumentType.*;
+*///?}
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static xyz.nikitacartes.easyauth.EasyAuth.*;
@@ -47,13 +53,13 @@ public class AuthCommand {
      */
     public static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(literal("auth")
-                .requires(FabricPermissions.require("easyauth.commands.auth.root", 3))
+                .requires(AuthPermissions.require("easyauth.commands.auth.root", 3))
                 .then(literal("reload")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.reload", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.reload", 3))
                         .executes(ctx -> reloadConfig(ctx.getSource()))
                 )
                 .then(literal("setGlobalPassword")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.setGlobalPassword", 4))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.setGlobalPassword", 4))
                         .then(argument("password", string())
                                 .executes(ctx -> setGlobalPassword(
                                         ctx.getSource(),
@@ -70,7 +76,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("setSpawn")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.setSpawn", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.setSpawn", 3))
                         .executes(ctx -> setSpawn(
                                 ctx.getSource(),
                                 //? if >= 1.21.11 {
@@ -127,7 +133,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("remove")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.remove", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.remove", 3))
                         .then(argument("username", word())
                                 .executes(ctx -> removeAccount(
                                         ctx.getSource(),
@@ -136,7 +142,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("register")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.register", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.register", 3))
                         .then(argument("username", word())
                                 .then(argument("password", string())
                                         .executes(ctx -> registerUser(
@@ -148,7 +154,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("update")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.update", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.update", 3))
                         .then(argument("username", word())
                                 .then(argument("password", string())
                                         .executes(ctx -> updatePassword(
@@ -160,11 +166,11 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("list")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.list", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.list", 3))
                         .executes(ctx -> getRegisteredPlayers(ctx.getSource()))
                 )
                 .then(literal("markAsOffline")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.markAsOffline", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.markAsOffline", 3))
                         .then(argument("username", word())
                                 .executes(ctx -> markAsOffline(
                                         ctx.getSource(),
@@ -173,7 +179,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("markAsOnline")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.markAsOnline", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.markAsOnline", 3))
                         .then(argument("username", word())
                                 .executes(ctx -> markAsOnline(
                                         ctx.getSource(),
@@ -182,7 +188,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("getPlayerInfo")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.getPlayerInfo", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.getPlayerInfo", 3))
                         .then(argument("username", word())
                                 .executes(ctx -> getPlayerInfo(
                                         ctx.getSource(),
@@ -191,11 +197,11 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("getOnlinePlayers")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.getOnlinePlayers", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.getOnlinePlayers", 3))
                         .executes(ctx -> getOnlinePlayers(ctx.getSource()))
                 )
                 .then(literal("setUuid")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.setUuid", 4))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.setUuid", 4))
                         .then(argument("username", word())
                                 .then(argument("uuid", string())
                                         .executes(ctx -> setUuid(
@@ -207,7 +213,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("clearUuid")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.clearUuid", 4))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.clearUuid", 4))
                         .then(argument("username", word())
                                 .executes(ctx -> clearUuid(
                                         ctx.getSource(),
@@ -216,7 +222,7 @@ public class AuthCommand {
                         )
                 )
                 .then(literal("getUuid")
-                        .requires(FabricPermissions.require("easyauth.commands.auth.getUuid", 3))
+                        .requires(AuthPermissions.require("easyauth.commands.auth.getUuid", 3))
                         .then(argument("username", word())
                                 .executes(ctx -> getUuid(
                                         ctx.getSource(),

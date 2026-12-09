@@ -4,11 +4,11 @@ plugins {
     id("java")
     id("java-library")
     kotlin("jvm") version "2.4.0"
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
     id("com.google.devtools.ksp") version "2.3.9"
     id("dev.kikugie.fletching-table.fabric") version "0.1.0-alpha.22"
     id("com.gradleup.shadow") version "9.4.2"
-    id("me.modmuss50.mod-publish-plugin") version "2.1.1"
+    id("me.modmuss50.mod-publish-plugin") version "2.2.0"
 }
 
 val baseVersion = property("mod_version").toString()
@@ -31,8 +31,7 @@ repositories {
 
 base.archivesName = "${property("mod_id")}-mc${property("minecraft_version")}"
 
-// 26.x reuses the 26.1 widener
-val awFile = "easyauth.26.1.accesswidener"
+val awFile = if (stonecutter.eval(stonecutter.current.version, ">=26.4")) "easyauth.26.4.accesswidener" else "easyauth.26.1.accesswidener"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25
@@ -92,8 +91,10 @@ dependencies {
     include("xyz.nucleoid:server-translations-api:${property("server_translations_version")}")
     implementation("xyz.nucleoid:server-translations-api:${property("server_translations_version")}")
 
-    // Permissions
-    implementation("me.lucko:fabric-permissions-api:${property("fabric_permissions_version")}")
+    // Permissions: 26.4+ uses fabric-permission-api-v1 from fabric-api above, older nodes use lucko v0
+    if (stonecutter.eval(stonecutter.current.version, "<26.4")) {
+        implementation("me.lucko:fabric-permissions-api:${property("fabric_permissions_version")}")
+    }
     compileOnly("net.luckperms:api:${property("luckperms_version")}")
 
     // Mods
@@ -141,7 +142,7 @@ tasks.shadowJar {
 
 // No remapJar on deobfuscated loom; merge the shadow output into `jar`.
 tasks.jar {
-    from("LICENCE")
+    from(rootProject.file("LICENSE"))
     dependsOn(tasks.shadowJar)
     from(zipTree(tasks.shadowJar.get().archiveFile)) {
         exclude("META-INF/MANIFEST.MF", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
@@ -156,6 +157,7 @@ tasks.withType<ProcessResources>().configureEach {
 }
 
 tasks.processResources {
+    exclude("META-INF/neoforge.mods.toml")
     filesMatching("fabric.mod.json") {
         expand(
             mapOf(
@@ -164,6 +166,10 @@ tasks.processResources {
                 "accessWidener" to awFile
             )
         )
+        // 26.4+ does not use lucko fabric-permissions-api-v0
+        if (stonecutter.eval(stonecutter.current.version, ">=26.4")) {
+            filter { if ("fabric-permissions-api-v0" in it) "" else it }
+        }
     }
 
     // Deobfuscated MC needs no mixin refmap (names already match runtime).

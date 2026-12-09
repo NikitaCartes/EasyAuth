@@ -154,7 +154,9 @@ public class EasyAuth {
         }
 
         Commands serverCommandManager = server.getCommands();
-        try {
+        // the live tree cannot be pruned in 26.4+
+        //? if <26.4 {
+        /*try {
             Field literalsField = CommandNode.class.getDeclaredField("literals");
             literalsField.setAccessible(true);
 
@@ -183,6 +185,7 @@ public class EasyAuth {
 
         RegisterCommand.registerCommand(serverCommandManager.getDispatcher());
         LoginCommand.registerCommand(serverCommandManager.getDispatcher());
+        *///?}
 
         if (server.getPlayerList() == null) {
             return;

@@ -8,7 +8,7 @@ plugins {
     id("net.neoforged.moddev") version "2.0.147"
     id("dev.kikugie.fletching-table.neoforge") version "0.1.0-alpha.22"
     id("com.gradleup.shadow") version "9.4.2"
-    id("me.modmuss50.mod-publish-plugin") version "2.1.1"
+    id("me.modmuss50.mod-publish-plugin") version "2.2.0"
 }
 
 val baseVersion = property("mod_version").toString()
@@ -26,6 +26,7 @@ base.archivesName = "${property("mod_id")}-neoforge-mc${property("minecraft_vers
 
 // Access transformer per version bucket.
 val atFile = when {
+    stonecutter.eval(stonecutter.current.version, ">=26.4") -> "easyauth.26.4.cfg"
     stonecutter.eval(stonecutter.current.version, ">=1.21.11") -> "easyauth.1.21.11.cfg"
     stonecutter.eval(stonecutter.current.version, ">=1.21.9") -> "easyauth.1.21.9.cfg"
     stonecutter.eval(stonecutter.current.version, ">=1.21.6") -> "easyauth.1.21.6.cfg"
@@ -138,7 +139,7 @@ tasks.shadowJar {
 }
 
 tasks.jar {
-    from("LICENSE")
+    from(rootProject.file("LICENSE"))
     dependsOn(tasks.shadowJar)
     from(zipTree(tasks.shadowJar.get().archiveFile)) {
         exclude("META-INF/MANIFEST.MF", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
@@ -154,7 +155,7 @@ tasks.processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 
     // Ship only the version-correct access transformer, at the canonical path neoforge.mods.toml references.
-    exclude("accesstransformer/**", "accesswidener/**", "easyauth.mixins.json.license")
+    exclude("accesstransformer/**", "accesswidener/**", "easyauth.mixins.json.license", "fabric.mod.json")
     from(atSource) {
         into("META-INF")
         rename { "accesstransformer.cfg" }

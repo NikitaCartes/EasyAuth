@@ -1,5 +1,3 @@
-import java.util.concurrent.TimeUnit
-
 plugins {
     id("java")
     id("java-library")
@@ -11,16 +9,8 @@ plugins {
     id("me.modmuss50.mod-publish-plugin") version "2.2.0"
 }
 
-val baseVersion = property("mod_version").toString()
-val dynamicVersion = if (baseVersion.endsWith("-SNAPSHOT")) {
-    val lastReleaseTag = runGit("describe", "--tags", "--match", "[0-9]*.[0-9]*.[0-9]*", "--abbrev=0")
-    if (lastReleaseTag != null) {
-        val countStr = runGit("rev-list", "$lastReleaseTag..HEAD", "--count")
-        val count = countStr?.toIntOrNull() ?: 0
-        if (count > 0) "$baseVersion.$count" else baseVersion
-    } else baseVersion
-} else baseVersion
-version = dynamicVersion
+apply(from = rootProject.file("gradle/mod-version.gradle.kts"))
+val dynamicVersion = project.extra["dynamicVersion"] as String
 
 base.archivesName = "${property("mod_id")}-neoforge-mc${property("minecraft_version")}"
 
@@ -201,9 +191,10 @@ tasks.register<Copy>("collectJars") {
 publishMods {
     val modrinthToken = System.getenv("MODRINTH_TOKEN") ?: ""
     val curseforgeToken = System.getenv("CURSEFORGE_TOKEN") ?: ""
+    val githubToken = System.getenv("GITHUB_TOKEN") ?: ""
 
     file = tasks.jar.get().archiveFile
-    dryRun = modrinthToken.isEmpty() || curseforgeToken.isEmpty()
+    dryRun = modrinthToken.isEmpty() || curseforgeToken.isEmpty() || githubToken.isEmpty()
 
     displayName = "${property("display_name")} $dynamicVersion"
     version = dynamicVersion
@@ -230,10 +221,10 @@ publishMods {
         server.set(true)
         client.set(false)
     }
-}
 
-fun runGit(vararg args: String): String? = try {
-    val proc = ProcessBuilder("git", *args).redirectErrorStream(true).start()
-    proc.waitFor(5, TimeUnit.SECONDS)
-    if (proc.exitValue() == 0) proc.inputStream.bufferedReader().readText().trim().takeIf { it.isNotBlank() } else null
-} catch (_: Exception) { null }
+    // Uploads this node's jar into the single release created by the root publishGithub task.
+    github {
+        accessToken = githubToken
+        parent(rootProject.tasks.named("publishGithub"))
+    }
+}

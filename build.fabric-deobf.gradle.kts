@@ -11,6 +11,7 @@ plugins {
 
 apply(from = rootProject.file("gradle/mod-version.gradle.kts"))
 val dynamicVersion = project.extra["dynamicVersion"] as String
+apply(from = rootProject.file("gradle/slim-nested-jars.gradle.kts"))
 
 repositories {
     maven(url = "https://maven.nucleoid.xyz")
@@ -113,8 +114,6 @@ dependencies {
 
     implementation("org.spongepowered:configurate-hocon:${property("hocon_version")}")
     shadow("org.spongepowered:configurate-hocon:${property("hocon_version")}")
-
-    include("net.java.dev.jna:jna:${property("jna_version")}")
 }
 
 tasks.shadowJar {

@@ -3,6 +3,10 @@ package xyz.nikitacartes.easyauth.storage.database;
 import net.minecraft.core.UUIDUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.sqlite.NativeLibraryNotFoundException;
+import org.sqlite.SQLiteJDBCLoader;
+import org.sqlite.util.LibraryLoaderUtil;
+import org.sqlite.util.OSInfo;
 import xyz.nikitacartes.easyauth.EasyAuth;
 import xyz.nikitacartes.easyauth.config.StorageConfigV1;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
@@ -67,8 +71,22 @@ public class SQLite implements DbApi {
 
             LogDebug("Connected to SQLite database successfully.");
         } catch (ClassNotFoundException | SQLException e) {
+            if (e.getCause() instanceof NativeLibraryNotFoundException) {
+                LogError(noNativeLibraryMessage());
+            }
             throw new DBApiException("Failed setting up SQLite DB", e);
         }
+    }
+
+    // The EasyAuth jar keeps SQLite native libraries only for common platforms (gradle/slim-nested-jars.gradle.kts).
+    private static String noNativeLibraryMessage() {
+        String folder = LibraryLoaderUtil.getNativeLibResourcePath().substring(1);
+        return """
+                SQLite has no native library for this platform (%s).
+                To fix this, do one of these steps:
+                - Set database-type to mysql, postgresql or mongodb in config/EasyAuth/storage.conf.
+                - Add -Dorg.sqlite.lib.path=<folder> with sqlite lib for your platform in that directory to the Java arguments of the server."""
+                .formatted(OSInfo.getNativeLibFolderPathForCurrentOS(), SQLiteJDBCLoader.getVersion(), folder, LibraryLoaderUtil.getNativeLibName());
     }
 
     @Override

@@ -1,9 +1,7 @@
 ### Release notes:
-#### Add
-- Minecraft 26.4 support on Fabric and NeoForge
-
 #### Changes
-- NeoForge 26.4: EasyAuth commands check only the vanilla operator level. LuckPerms nodes (`easyauth.commands.*`) have no effect, because NeoForge 26.4 and LuckPerms do not support the new command permission checks yet
+- Smaller jar: EasyAuth does not ship libraries that it does not use,
+- SQLite driver: native libraries only for Windows, macOS and Linux on x86_64 and aarch64.
 
 ---
 

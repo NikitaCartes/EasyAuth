@@ -11,6 +11,7 @@ plugins {
 
 apply(from = rootProject.file("gradle/mod-version.gradle.kts"))
 val dynamicVersion = project.extra["dynamicVersion"] as String
+apply(from = rootProject.file("gradle/slim-nested-jars.gradle.kts"))
 
 base.archivesName = "${property("mod_id")}-neoforge-mc${property("minecraft_version")}"
 
@@ -91,7 +92,10 @@ fun DependencyHandlerScope.implementAndJarJar(notation: String, version: String)
 dependencies {
     // LuckPerms is server-side; compile-only, optional at runtime.
     compileOnly("net.luckperms:api:${property("luckperms_version")}")
-    implementAndJarJar("io.github.llamalad7:mixinextras-neoforge:0.5.4", "0.5.4")
+    // NeoForge nests MixinExtras. NeoForge 21.0 (MC 1.21) nests 0.3.5, but @WrapMethod needs 0.4.0 or later.
+    if (stonecutter.eval(stonecutter.current.version, "<1.21.2")) {
+        implementAndJarJar("io.github.llamalad7:mixinextras-neoforge:0.5.4", "0.5.4")
+    }
 
     implementAndJarJar("de.mkammerer:argon2-jvm:${property("argon2_version")}", property("argon2_version").toString())
     implementAndJarJar("de.mkammerer:argon2-jvm-nolibs:${property("argon2_version")}", property("argon2_version").toString())

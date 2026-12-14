@@ -146,7 +146,7 @@ public class MigrateCommand {
         if (target != null && (!target.password.isEmpty()
                 || target.onlineAccount == PlayerEntryV1.OnlineAccount.TRUE
                 || target.forcedUuid != null
-                || player.server.getPlayerList().getPlayerByName(target.username) != null)) {
+                || AuthEventHandler.getOnlinePlayer(player.server.getPlayerList(), target.username) != null)) {
             langConfig.migrateNameTaken.send(source, newName);
             return;
         }

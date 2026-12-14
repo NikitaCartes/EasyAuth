@@ -33,6 +33,9 @@
 - Smaller jar: EasyAuth does not ship libraries that it does not use,
 - SQLite driver: native libraries only for Windows, macOS and Linux on x86_64 and aarch64.
 
+#### Fix
+- With `allow-case-insensitive-username=true`, `prevent-another-location-kick` ignored the letter case. A player online as `steve` blocked the player `Steve` from a different IP address. `/auth update`, `markAsOnline`, `setUuid`, `clearUuid` and `getUuid` for `steve` changed or showed the online player `Steve`
+
 ---
 ### 3.5.3
 ##### Minecraft 1.19.4, 1.20[.X], 1.21[.X], 26.[X] on Fabric and NeoForge (1.21+)

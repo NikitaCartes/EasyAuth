@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 *///?}
 import net.minecraft.server.level.ServerPlayer;
 import xyz.nikitacartes.easyauth.config.deprecated.AuthConfig;
+import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.integrations.AuthPermissions;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.utils.AuthHelper;
@@ -375,7 +376,7 @@ public class AuthCommand {
             playerData.update();
             
             // Also update the cached PlayerEntryV1 if the player is online
-            ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(username);
+            ServerPlayer player = AuthEventHandler.getOnlinePlayer(source.getServer().getPlayerList(), username);
             if (player != null) {
                 PlayerEntryV1 cachedEntry = ((PlayerAuth) player).easyAuth$getPlayerEntryV1();
                 if (cachedEntry != null) {
@@ -457,7 +458,7 @@ public class AuthCommand {
                 return;
             }
 
-            ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(username);
+            ServerPlayer player = AuthEventHandler.getOnlinePlayer(source.getServer().getPlayerList(), username);
             PlayerEntryV1 entry;
             if (player != null) {
                 entry = ((PlayerAuth) player).easyAuth$getPlayerEntryV1();
@@ -545,7 +546,7 @@ public class AuthCommand {
             langConfig.uuidSet.send(source, username, uuid.toString());
 
             // Kick the player if online so they rejoin with the new UUID
-            ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(username);
+            ServerPlayer player = AuthEventHandler.getOnlinePlayer(source.getServer().getPlayerList(), username);
             if (player != null) {
                 player.connection.disconnect(langConfig.uuidChanged.get());
             }
@@ -579,7 +580,7 @@ public class AuthCommand {
             langConfig.uuidCleared.send(source, username);
 
             // Kick the player if online so they rejoin with the default UUID
-            ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(username);
+            ServerPlayer player = AuthEventHandler.getOnlinePlayer(source.getServer().getPlayerList(), username);
             if (player != null) {
                 player.connection.disconnect(langConfig.uuidChanged.get());
             }
@@ -632,7 +633,7 @@ public class AuthCommand {
             message.append(Component.literal("\n"));
             
             // Current UUID (if online)
-            ServerPlayer player = source.getServer().getPlayerList().getPlayerByName(username);
+            ServerPlayer player = AuthEventHandler.getOnlinePlayer(source.getServer().getPlayerList(), username);
             message.append(Component.literal("  Current UUID: ").withStyle(ChatFormatting.GRAY));
             if (player != null) {
                 String currentUuid = player.getStringUUID();

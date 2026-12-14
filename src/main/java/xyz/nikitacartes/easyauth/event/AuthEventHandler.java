@@ -235,7 +235,7 @@ public class AuthEventHandler {
     *///?}
         // Getting the player. By this point, the player's game profile has been authenticated so the UUID is legitimate.
         String incomingPlayerUsername = StoneCutterUtils.getName(profile);
-        Player onlinePlayer = manager.getPlayerByName(incomingPlayerUsername);
+        Player onlinePlayer = getOnlinePlayer(manager, incomingPlayerUsername);
 
         String ip = socketAddress.toString();
         if (ip.contains("/")) {
@@ -248,11 +248,8 @@ public class AuthEventHandler {
 
         // A premium player and an offline player can use one nickname with two UUIDs.
         // The vanilla duplicate check compares UUIDs, thus the premium player wins here.
-        // getPlayerByName ignores the letter case. With allow-case-insensitive-username=true,
-        // nicknames that differ in letter case are different accounts.
         UUID incomingUuid = StoneCutterUtils.getId(profile);
-        if (onlinePlayer != null && !onlinePlayer.getUUID().equals(incomingUuid)
-                && (!extendedConfig.allowCaseInsensitiveUsername || StoneCutterUtils.getUsername((ServerPlayer) onlinePlayer).equals(incomingPlayerUsername))) {
+        if (onlinePlayer != null && !onlinePlayer.getUUID().equals(incomingUuid)) {
             if (((PlayerAuth) onlinePlayer).easyAuth$isUsingMojangAccount()) {
                 return langConfig.playerAlreadyOnline.getNonTranslatable(incomingPlayerUsername);
             }
@@ -302,6 +299,17 @@ public class AuthEventHandler {
         }
 
         return null;
+    }
+
+    /**
+     * The online player with this nickname. getPlayerByName ignores the letter case,
+     * but with allow-case-insensitive-username=true, nicknames that differ in letter case are different accounts.
+     */
+    public static ServerPlayer getOnlinePlayer(PlayerList manager, String username) {
+        if (!extendedConfig.allowCaseInsensitiveUsername) {
+            return manager.getPlayerByName(username);
+        }
+        return manager.getPlayers().stream().filter(player -> StoneCutterUtils.getUsername(player).equals(username)).findFirst().orElse(null);
     }
 
     public static void loadPlayerData(ServerPlayer player, Connection connection) {

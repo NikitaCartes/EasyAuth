@@ -7,11 +7,17 @@ import net.minecraft.server.players.CachedUserNameToIdResolver;
 /*import com.mojang.authlib.GameProfile;
 import net.minecraft.server.players.GameProfileCache;
 *///?}
+import org.spongepowered.configurate.ConfigurateException;
+import org.spongepowered.configurate.ConfigurationNode;
+import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
 import xyz.nikitacartes.easyauth.EasyAuth;
+import xyz.nikitacartes.easyauth.config.ExtendedConfigV1.PremiumNicknameMode;
 import xyz.nikitacartes.easyauth.config.deprecated.AuthConfig;
 import xyz.nikitacartes.easyauth.storage.database.*;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -214,7 +220,35 @@ public class ConfigMigration {
         EasyAuth.config.save();
     }
 
+    /**
+     * Version 9 replaces prevent-offline-players-with-online-usernames and
+     * check-offline-players-with-online-usernames with offline-players-with-premium-nicknames.
+     * The typed load ignores the old keys, thus read them from the file.
+     */
+    private static void migratePremiumNicknameOptions() {
+        Path path = gameDirectory.resolve("config/EasyAuth/extended.conf");
+        if (!Files.exists(path)) {
+            return;
+        }
+        try {
+            ConfigurationNode root = HoconConfigurationLoader.builder().path(path).build().load();
+            boolean prevent = root.node("prevent-offline-players-with-online-usernames").getBoolean(false);
+            boolean check = root.node("check-offline-players-with-online-usernames").getBoolean(false);
+            // prevent-... affected only new players, the same as BLOCK_REGISTRATION
+            EasyAuth.extendedConfig.offlinePlayersWithPremiumNicknames = prevent ? PremiumNicknameMode.BLOCK_REGISTRATION
+                    : check ? PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN
+                    : PremiumNicknameMode.ALLOW;
+            LogInfo("Set offline-players-with-premium-nicknames to " + EasyAuth.extendedConfig.offlinePlayersWithPremiumNicknames);
+        } catch (ConfigurateException e) {
+            LogError("Failed to read the old premium nickname options", e);
+        }
+    }
+
     public static void configMigration(int configVersion) {
+        // Read the old keys before a save below removes them from the file
+        if (configVersion < 9) {
+            migratePremiumNicknameOptions();
+        }
         // Apply migrations sequentially
         if (configVersion < 2) {
             migrateFromV1();

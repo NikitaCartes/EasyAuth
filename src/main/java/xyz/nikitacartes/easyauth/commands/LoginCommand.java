@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import xyz.nikitacartes.easyauth.integrations.AuthPermissions;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.utils.AuthHelper;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
 import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 import xyz.nikitacartes.easyauth.utils.IpLimitManager;
@@ -62,6 +63,12 @@ public class LoginCommand {
             langConfig.alreadyAuthenticated.send(source);
             return 0;
         }
+        MigrationService.Takeover takeover = playerAuth.easyAuth$getTakeover();
+        if (takeover != null && takeover.kind() == MigrationService.Kind.DISPLACED) {
+            // The nickname belongs to a premium player now: the offline player can only use /migrate
+            playerAuth.easyAuth$sendAuthMessage();
+            return 0;
+        }
         PlayerEntryV1 playerData = playerAuth.easyAuth$getPlayerEntryV1();
 
         AuthHelper.PasswordOptions passwordResult = AuthHelper.checkPassword(playerData, pass.toCharArray());
@@ -72,6 +79,15 @@ public class LoginCommand {
                 LogLogin("Player " + username + " will be kicked due to kick timeout");
                 player.connection.disconnect(langConfig.loginTriesExceeded.get());
                 return 0;
+            }
+            if (takeover != null) {
+                // The premium player knows the offline password: link the nickname to the premium account.
+                // The next join uses the premium UUID and moves the offline files to it.
+                LogLogin("Player " + username + " linked the offline account to premium account " + takeover.premiumUuid());
+                playerData.onlineAccount = PlayerEntryV1.OnlineAccount.TRUE;
+                playerData.premiumUuid = takeover.premiumUuid();
+                playerAuth.easyAuth$setTakeover(null);
+                langConfig.premiumClaimLinked.send(source);
             }
             langConfig.successfullyAuthenticated.send(source);
             playerAuth.easyAuth$setAuthenticated(true);

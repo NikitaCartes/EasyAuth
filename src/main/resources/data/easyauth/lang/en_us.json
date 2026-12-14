@@ -33,7 +33,7 @@
   "text.easyauth.registeredPlayers": "List of registered players:",
   "text.easyauth.validSession": "§aYou have a valid session. No need to log in.",
   "text.easyauth.onlinePlayerLogin": "§aYou are using an online account. No need to log in.",
-  "text.easyauth.differentUsernameCase": "§6You are using a different case for your username. Please use the correct one.",
+  "text.easyauth.differentUsernameCase": "§6You are using a different case for your username. Please use the correct one: %s",
   "text.easyauth.wrongGlobalPassword": "§4Incorrect global password!",
   "text.easyauth.registerRequiredWithGlobalPassword": "§6Use /register \u003cglobal password\u003e \u003cpassword\u003e \u003cpassword\u003e to claim this account.",
   "text.easyauth.markAsOffline": "§aPlayer %s has been marked as offline.",
@@ -51,5 +51,15 @@
   "text.easyauth.uuidCleared": "§aForced UUID for player §e%s §ahas been cleared. The player will use the default UUID on next login.",
   "text.easyauth.uuidChanged": "§6Your UUID has been changed by an administrator. Please reconnect.",
   "text.easyauth.invalidUuid": "§cInvalid UUID format: §e%s§c. Please use the format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-  "text.easyauth.noForcedUuid": "§cPlayer §e%s §cdoes not have a forced UUID set."
+  "text.easyauth.noForcedUuid": "§cPlayer §e%s §cdoes not have a forced UUID set.",
+  "text.easyauth.premiumNicknameBlocked": "§cThis nickname belongs to a premium Minecraft account.\n§6Join with a different nickname.",
+  "text.easyauth.premiumNicknameContested": "§6An offline player already uses this nickname.\n§6Use §e/login <password> §6with the password of that account to keep its progress,\n§6or use §e/claim §6to take the nickname and start over.",
+  "text.easyauth.premiumClaimLinked": "§aThe account is now linked to your premium Minecraft account.",
+  "text.easyauth.premiumClaimFresh": "§aThe nickname is now yours. Join again to start with a new player.",
+  "text.easyauth.premiumNicknameDisplaced": "§cThis nickname now belongs to a premium Minecraft account.\n§6Use §e/migrate <new nickname> <password> §6to move your account and progress to a new nickname.",
+  "text.easyauth.migrateSuccess": "§aYour account moved to §e%s§a. Join with this nickname.",
+  "text.easyauth.migrateNameTaken": "§cThe nickname §e%s §cis already taken.",
+  "text.easyauth.migratePremiumName": "§cThe nickname §e%s §cbelongs to a premium Minecraft account. Choose a different nickname.",
+  "text.easyauth.migrateFailed": "§cCould not check the nickname. Try again later.",
+  "text.easyauth.takeoverCommandUnavailable": "§cYou cannot use this command now."
 }

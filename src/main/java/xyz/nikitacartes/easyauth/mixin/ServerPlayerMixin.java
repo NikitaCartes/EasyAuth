@@ -96,6 +96,9 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     @Unique
     private boolean wasVanished = false;
 
+    @Unique
+    private MigrationService.Takeover takeover = null;
+
     //? if >= 1.21.9 {
     @Override
     public void easyAuth$savePlayerInfo() {
@@ -221,6 +224,14 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
      */
     @Override
     public void easyAuth$sendAuthMessage() {
+        if (takeover != null) {
+            if (takeover.kind() == MigrationService.Kind.CONTESTED) {
+                langConfig.premiumNicknameContested.send(player);
+            } else {
+                langConfig.premiumNicknameDisplaced.send(player);
+            }
+            return;
+        }
         if (playerEntryV1 != null && !playerEntryV1.password.isEmpty()) {
             langConfig.loginRequired.send(player);
             return;
@@ -250,7 +261,7 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     public void easyAuth$setSkipAuth() {
         easyAuth$setUsingMojangAccount();
         canSkipAuth = (this.player.getClass() != ServerPlayer.class) ||
-                (config.floodgateAutoLogin && FloodgateApiHelper.isFloodgatePlayer(this.player)) ||
+                (takeover == null && config.floodgateAutoLogin && FloodgateApiHelper.isFloodgatePlayer(this.player)) ||
                 (config.premiumAutoLogin && easyAuth$isUsingMojangAccount());
     }
 
@@ -266,7 +277,8 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
 
     @Override
     public void easyAuth$setUsingMojangAccount() {
-        isUsingMojangAccount = server.usesAuthentication() && playerEntryV1.onlineAccount == PlayerEntryV1.OnlineAccount.TRUE;
+        // A takeover session uses the offline profile, even when the nickname belongs to a premium player
+        isUsingMojangAccount = server.usesAuthentication() && playerEntryV1.onlineAccount == PlayerEntryV1.OnlineAccount.TRUE && takeover == null;
     }
 
     /**
@@ -364,6 +376,7 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
         newPlayerAuth.easyAuth$wasDead(oldPlayerAuth.easyAuth$wasDead());
         newPlayerAuth.easyAuth$canSkipAuth(oldPlayerAuth.easyAuth$canSkipAuth());
         newPlayerAuth.easyAuth$setAuthenticated(oldPlayerAuth.easyAuth$isAuthenticated());
+        newPlayerAuth.easyAuth$setTakeover(oldPlayerAuth.easyAuth$getTakeover());
 
         newPlayerAuth.easyAuth$setPlayerEntryV1(oldPlayerAuth.easyAuth$getPlayerEntryV1());
     }
@@ -379,6 +392,16 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
         // restoration via killPlayer still applies to an unauthenticated player.
         return original || (!isAuthenticated && extendedConfig.playerInvulnerable
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
+    }
+
+    @Override
+    public MigrationService.Takeover easyAuth$getTakeover() {
+        return takeover;
+    }
+
+    @Override
+    public void easyAuth$setTakeover(MigrationService.Takeover takeover) {
+        this.takeover = takeover;
     }
 
     public long easyAuth$getKickTimer() {

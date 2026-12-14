@@ -93,6 +93,16 @@ public class LangConfigV1 extends ConfigTemplate {
     public TranslatableText uuidChanged = new TranslatableText("uuidChanged");
     public TranslatableText invalidUuid = new TranslatableText("invalidUuid");
     public TranslatableText noForcedUuid = new TranslatableText("noForcedUuid");
+    public TranslatableText premiumNicknameBlocked = new TranslatableText("premiumNicknameBlocked");
+    public TranslatableText premiumNicknameContested = new TranslatableText("premiumNicknameContested");
+    public TranslatableText premiumClaimLinked = new TranslatableText("premiumClaimLinked");
+    public TranslatableText premiumClaimFresh = new TranslatableText("premiumClaimFresh");
+    public TranslatableText premiumNicknameDisplaced = new TranslatableText("premiumNicknameDisplaced");
+    public TranslatableText migrateSuccess = new TranslatableText("migrateSuccess");
+    public TranslatableText migrateNameTaken = new TranslatableText("migrateNameTaken");
+    public TranslatableText migratePremiumName = new TranslatableText("migratePremiumName");
+    public TranslatableText migrateFailed = new TranslatableText("migrateFailed");
+    public TranslatableText takeoverCommandUnavailable = new TranslatableText("takeoverCommandUnavailable");
 
     private static Map<String, String> translations = new HashMap<>();
 

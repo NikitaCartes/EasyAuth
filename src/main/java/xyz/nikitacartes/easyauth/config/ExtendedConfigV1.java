@@ -209,13 +209,24 @@ public class ExtendedConfigV1 extends ConfigTemplate {
 
     @Comment("""
             
-            Prevent offline players from joining the server using online usernames.""")
-    public boolean preventOfflinePlayersWithOnlineUsernames = false;
-
-    @Comment("""
-            
-            Check offline players with online usernames every time they join the server for online account.""")
-    public boolean checkOfflinePlayersWithOnlineUsernames = false;
+            What to do when an offline player uses the nickname of a premium (paid) Minecraft account.
+            ALLOW: the offline player keeps the nickname.
+              A premium player with the same nickname logs in with the password of the offline account.
+            MIGRATE_ON_PREMIUM_JOIN: the offline player keeps the nickname until the premium player joins.
+              The premium player then enters the offline password with /login to keep its progress,
+              or starts over with /claim. After /claim, the offline player moves the account
+              to a new nickname with /migrate <new nickname> <password>.
+            BLOCK_REGISTRATION: new offline players cannot register premium nicknames, the server kicks them.
+              A registered offline player keeps the nickname until the premium player joins,
+              then the same as MIGRATE_ON_PREMIUM_JOIN.
+            MIGRATE_ALWAYS: offline players cannot use premium nicknames.
+              The server kicks a new offline player. A registered offline player must use /migrate,
+              even when the premium player did not join.
+            All values need online-mode=true. When offline-by-default is true, the server uses ALLOW.
+            /claim and /migrate are not available when forced-offline-uuid is true, or with a global password
+            that is not single-use. Then the premium player logs in with the offline password, the same as ALLOW,
+            and BLOCK_REGISTRATION and MIGRATE_ALWAYS only kick new offline players.""")
+    public PremiumNicknameMode offlinePlayersWithPremiumNicknames = PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN;
 
     @Comment("""
             
@@ -341,5 +352,12 @@ public class ExtendedConfigV1 extends ConfigTemplate {
             Whether online (premium) players are exempt from the concurrent session limit.
             If true, premium players that auto-login will not be blocked by the session limit.""")
         public boolean exemptOnlinePlayers = false;
+    }
+
+    public enum PremiumNicknameMode {
+        ALLOW,
+        MIGRATE_ON_PREMIUM_JOIN,
+        BLOCK_REGISTRATION,
+        MIGRATE_ALWAYS
     }
 }

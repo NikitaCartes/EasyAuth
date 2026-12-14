@@ -63,6 +63,7 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -418,11 +419,14 @@ public abstract class PlayerListMixin {
         if (!server.usesAuthentication() || extendedConfig.forcedOfflineUuid || Files.exists(onlinePath)) {
             return original;
         }
+        if (MigrationService.shouldSkipOfflineFallback(getName(profile))) {
+            return original;
+        }
 
         Player player = server.getPlayerList().getPlayer(profile.id());
         if (player != null && ((PlayerAuth) player).easyAuth$isUsingMojangAccount()) {
             String playername = getName(profile);
-            Path offlinePath = parentPath.resolve(UUIDUtil.createOfflinePlayerUUID(playername) + ".json");
+            Path offlinePath = parentPath.resolve(MigrationService.offlineDataUuid(playername) + ".json");
             if (!Files.exists(offlinePath)) {
                 return original;
             }
@@ -450,9 +454,10 @@ public abstract class PlayerListMixin {
     )
     private void migrateOfflineStats(Player player, CallbackInfoReturnable<ServerStatsCounter> cir, @Local UUID uUID, @Local ServerStatsCounter serverStatHandler, @Local(ordinal = 0) File serverStatsDir) {
         File onlineFile = new File(serverStatsDir, uUID + ".json");
-        if (server.usesAuthentication() && !extendedConfig.forcedOfflineUuid && ((PlayerAuth) player).easyAuth$isUsingMojangAccount() && !onlineFile.exists()) {
+        if (server.usesAuthentication() && !extendedConfig.forcedOfflineUuid && ((PlayerAuth) player).easyAuth$isUsingMojangAccount() && !onlineFile.exists()
+                && !MigrationService.shouldSkipOfflineFallback(getName(player.getGameProfile()))) {
             String playername = getName(player.getGameProfile());
-            File offlineFile = new File(onlineFile.getParent(), UUIDUtil.createOfflinePlayerUUID(playername) + ".json");
+            File offlineFile = new File(onlineFile.getParent(), MigrationService.offlineDataUuid(playername) + ".json");
             if (!offlineFile.exists()) {
                 return;
             }

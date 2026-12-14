@@ -4,7 +4,6 @@ package xyz.nikitacartes.easyauth.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtAccounter;
@@ -23,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 
 import java.io.File;
 import java.io.IOException;
@@ -68,9 +68,9 @@ public class PlayerDataStorageMixin {
     *///?}
         if (!(mixinFile.exists() && mixinFile.isFile())) {
             String playerName = getName(player);
-            if (Boolean.parseBoolean(serverProp.getProperty("online-mode"))) {
+            if (Boolean.parseBoolean(serverProp.getProperty("online-mode")) && !MigrationService.shouldSkipOfflineFallback(playerName)) {
                 LogDebug(String.format("Migrating data for %s", playerName));
-                File file = new File(this.playerDir, UUIDUtil.createOfflinePlayerUUID(playerName) + extension);
+                File file = new File(this.playerDir, MigrationService.offlineDataUuid(playerName) + extension);
                 if (file.exists() && file.isFile()) try {
                     cir.setReturnValue(Optional.of(NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap())));
                 } catch (IOException e) {

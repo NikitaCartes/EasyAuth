@@ -90,6 +90,28 @@ public class PlayerEntryV1 {
     @SerializedName("forced_uuid")
     public String forcedUuid = null;
 
+    /**
+     * Mojang UUID of the premium player that took this nickname from an offline account.
+     */
+    @Expose
+    @SerializedName("premium_uuid")
+    public UUID premiumUuid = null;
+
+    /**
+     * Password hash of the offline account that the premium player replaced with /claim.
+     * The offline player enters this password with /migrate. Null when no offline player waits for /migrate.
+     */
+    @Expose
+    @SerializedName("offline_password")
+    public String offlinePassword = null;
+
+    /**
+     * Set by /auth markAsOffline: a premium player logs in to this offline account and gets no contested session.
+     */
+    @Expose
+    @SerializedName("forced_offline")
+    public boolean forcedOffline = false;
+
 
     public PlayerEntryV1(String username, String usernameLowerCase, String uuid, String json) {
         PlayerEntryV1 entry = gson.fromJson(json, PlayerEntryV1.class);
@@ -108,6 +130,9 @@ public class PlayerEntryV1 {
         this.registrationDate = entry.registrationDate == null ? startOfTime : entry.registrationDate;
         this.dataVersion = entry.dataVersion;
         this.forcedUuid = entry.forcedUuid;
+        this.premiumUuid = entry.premiumUuid;
+        this.offlinePassword = entry.offlinePassword;
+        this.forcedOffline = entry.forcedOffline;
     }
 
     public PlayerEntryV1(String username) {

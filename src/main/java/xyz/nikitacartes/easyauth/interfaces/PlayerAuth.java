@@ -16,7 +16,7 @@ import java.util.UUID;
 /**
  * PLayer authentication extension.
  */
-public interface PlayerAuth {
+public interface PlayerAuth extends TakeoverHolder {
     void easyAuth$savePlayerInfo();
 
     void easyAuth$saveTrueLocation();

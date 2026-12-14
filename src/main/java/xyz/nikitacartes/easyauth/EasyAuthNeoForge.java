@@ -28,8 +28,10 @@ import java.util.concurrent.Executor;
 ^///?}
 import xyz.nikitacartes.easyauth.commands.AccountCommand;
 import xyz.nikitacartes.easyauth.commands.AuthCommand;
+import xyz.nikitacartes.easyauth.commands.ClaimCommand;
 import xyz.nikitacartes.easyauth.commands.LoginCommand;
 import xyz.nikitacartes.easyauth.commands.LogoutCommand;
+import xyz.nikitacartes.easyauth.commands.MigrateCommand;
 import xyz.nikitacartes.easyauth.commands.RegisterCommand;
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 
@@ -83,7 +85,9 @@ public class EasyAuthNeoForge {
         var dispatcher = event.getDispatcher();
         RegisterCommand.registerCommand(dispatcher);
         LoginCommand.registerCommand(dispatcher);
+        ClaimCommand.registerCommand(dispatcher);
         LogoutCommand.registerCommand(dispatcher);
+        MigrateCommand.registerCommand(dispatcher);
         AuthCommand.registerCommand(dispatcher);
         AccountCommand.registerCommand(dispatcher);
     }

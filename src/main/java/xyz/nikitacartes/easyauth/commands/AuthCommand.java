@@ -430,6 +430,7 @@ public class AuthCommand {
         THREADPOOL.submit(() -> {
             PlayerEntryV1 entry = DB.getUserDataOrCreate(username);
             entry.onlineAccount = PlayerEntryV1.OnlineAccount.FALSE;
+            entry.forcedOffline = true;
             entry.update();
         });
 
@@ -464,6 +465,7 @@ public class AuthCommand {
                 entry = DB.getUserDataOrCreate(username);
             }
             entry.onlineAccount = PlayerEntryV1.OnlineAccount.TRUE;
+            entry.forcedOffline = false;
             entry.update();
 
             langConfig.markAsOnline.send(source, username);

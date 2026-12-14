@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.nikitacartes.easyauth.interfaces.PrepareSpawnTaskInterface;
+import xyz.nikitacartes.easyauth.interfaces.TakeoverHolder;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.integrations.FloodgateApiHelper;
 import xyz.nikitacartes.easyauth.utils.PlayersCache;
@@ -45,6 +46,13 @@ public abstract class ServerConfigurationPacketListenerImplMixin extends ServerC
             at = @At(value = "INVOKE", target = "Ljava/util/Queue;add(Ljava/lang/Object;)Z", ordinal = 0))
     private void determineAuthenticationStatus(CallbackInfo ci) {
         PrepareSpawnTaskInterface spawnTask = (PrepareSpawnTaskInterface) prepareSpawnTask;
+
+        if (((TakeoverHolder) this.connection).easyAuth$getTakeover() != null) {
+            spawnTask.easyAuth$setAuthenticated(false);
+            LogDebug(String.format("Player %s is not authenticated: the nickname has a takeover", gameProfile.name()));
+
+            return;
+        }
 
         PlayerEntryV1 entry = PlayersCache.get(gameProfile.name());
         if ((entry == null) ||

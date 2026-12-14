@@ -130,6 +130,10 @@ public class RegisterCommand {
         } else if (playerAuth.easyAuth$isAuthenticated()) {
             langConfig.alreadyAuthenticated.send(source);
             return 0;
+        } else if (playerAuth.easyAuth$getTakeover() != null) {
+            // A takeover session uses /login, /claim or /migrate
+            playerAuth.easyAuth$sendAuthMessage();
+            return 0;
         } else if (!pass1.equals(pass2)) {
             langConfig.matchPassword.send(source);
             return 0;

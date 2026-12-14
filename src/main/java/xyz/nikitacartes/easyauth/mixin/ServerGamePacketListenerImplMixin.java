@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 
 import static net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND;
 import static xyz.nikitacartes.easyauth.EasyAuth.config;
@@ -123,6 +124,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     /*@Inject(method = "onDisconnect(Lnet/minecraft/network/chat/Component;)V", at = @At("TAIL"))
     private void onPlayerDisconnectUnVanish(Component reason, CallbackInfo ci) {
     *///?}
+        // The server saved the player before TAIL, thus the files of /migrate can move now
+        MigrationService.movePendingData(this.player);
         PlayerAuth playerAuth = (PlayerAuth) this.player;
         if (playerAuth.easyAuth$canSkipAuth() || playerAuth.easyAuth$isAuthenticated()) {
             return;

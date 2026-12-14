@@ -71,7 +71,7 @@ public class AuthHelper {
         return HasherBCrypt.hash(password);
     }
 
-    private static boolean verifyPassword(char[] pass, String hashed) {
+    public static boolean verifyPassword(char[] pass, String hashed) {
         if (hashed.startsWith("$argon2")) {
             if (config.debug) LogDebug("Hashed password (Argon2): " + HasherArgon2.hash(pass));
             return HasherArgon2.verify(pass, hashed);

@@ -4,7 +4,6 @@
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -19,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 
 import java.io.File;
 import java.io.IOException;
@@ -61,17 +61,18 @@ public class PlayerDataStorageLegacyMixin {
         if (!(mixinFile.exists() && mixinFile.isFile())) {
             String playername = player.getGameProfile().getName().toLowerCase(Locale.ENGLISH);
             PlayerAuth playerAuth = (PlayerAuth) player;
-            if (Boolean.parseBoolean(serverProp.getProperty("online-mode")) && playerAuth.easyAuth$isUsingMojangAccount()) {
+            if (Boolean.parseBoolean(serverProp.getProperty("online-mode")) && playerAuth.easyAuth$isUsingMojangAccount()
+                    && !MigrationService.shouldSkipOfflineFallback(player.getGameProfile().getName())) {
                 LogDebug(String.format("Migrating data for %s", playername));
                 //? if >= 1.20.5 {
-                File file = new File(this.playerDir, UUIDUtil.createOfflinePlayerUUID(player.getGameProfile().getName()) + extension);
+                File file = new File(this.playerDir, MigrationService.offlineDataUuid(player.getGameProfile().getName()) + extension);
                 if (file.exists() && file.isFile()) try {
                     cir.setReturnValue(Optional.of(NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap())));
                 } catch (IOException e) {
                     LogWarn(String.format("Failed to load player data for: %s", playername));
                 }
                 //?} else {
-                /^File file = new File(this.playerDir, UUIDUtil.createOfflinePlayerUUID(player.getGameProfile().getName()) + ".dat");
+                /^File file = new File(this.playerDir, MigrationService.offlineDataUuid(player.getGameProfile().getName()) + ".dat");
                 if (file.exists() && file.isFile()) {
                     try {
                         //? if >= 1.20.3 {

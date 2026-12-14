@@ -39,7 +39,9 @@ public class EasyAuthFabric implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, dedicated, environment) -> {
             RegisterCommand.registerCommand(dispatcher);
             LoginCommand.registerCommand(dispatcher);
+            ClaimCommand.registerCommand(dispatcher);
             LogoutCommand.registerCommand(dispatcher);
+            MigrateCommand.registerCommand(dispatcher);
             AuthCommand.registerCommand(dispatcher);
             AccountCommand.registerCommand(dispatcher);
         });

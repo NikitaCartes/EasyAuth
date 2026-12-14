@@ -36,7 +36,9 @@ import xyz.nikitacartes.easyauth.integrations.VanishIntegration;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.integrations.FloodgateApiHelper;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.interfaces.TakeoverHolder;
 import xyz.nikitacartes.easyauth.utils.IpLimitManager;
+import xyz.nikitacartes.easyauth.utils.MigrationService;
 import xyz.nikitacartes.easyauth.utils.PlayersCache;
 import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 
@@ -244,6 +246,23 @@ public class AuthEventHandler {
             ip = ip.substring(0, ip.indexOf(58));
         }
 
+        // A premium player and an offline player can use one nickname with two UUIDs.
+        // The vanilla duplicate check compares UUIDs, thus the premium player wins here.
+        // getPlayerByName ignores the letter case. With allow-case-insensitive-username=true,
+        // nicknames that differ in letter case are different accounts.
+        UUID incomingUuid = StoneCutterUtils.getId(profile);
+        if (onlinePlayer != null && !onlinePlayer.getUUID().equals(incomingUuid)
+                && (!extendedConfig.allowCaseInsensitiveUsername || StoneCutterUtils.getUsername((ServerPlayer) onlinePlayer).equals(incomingPlayerUsername))) {
+            if (((PlayerAuth) onlinePlayer).easyAuth$isUsingMojangAccount()) {
+                return langConfig.playerAlreadyOnline.getNonTranslatable(incomingPlayerUsername);
+            }
+            if (MigrationService.isPremiumOwner(PlayersCache.get(incomingPlayerUsername), incomingPlayerUsername, incomingUuid)) {
+                ((ServerPlayer) onlinePlayer).connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"));
+                // The offline player leaves: prevent-another-location-kick must not reject the premium owner too
+                onlinePlayer = null;
+            }
+        }
+
         // Player needs to be kicked, since there's already a player with that name
         // playing on the server
         if ((onlinePlayer != null) && ((PlayerAuth) onlinePlayer).easyAuth$isAuthenticated() && extendedConfig.preventAnotherLocationKick) {
@@ -264,8 +283,10 @@ public class AuthEventHandler {
         // Create in case of Floodgate player
         PlayerEntryV1 playerEntryV1 = PlayersCache.getOrLoadOrRegister(incomingPlayerUsername);
 
-        if (!extendedConfig.allowCaseInsensitiveUsername && !playerEntryV1.username.equals(incomingPlayerUsername)) {
-            return langConfig.differentUsernameCase.getNonTranslatable(incomingPlayerUsername);
+        // The premium player cannot change the letter case of the nickname
+        if (!extendedConfig.allowCaseInsensitiveUsername && !playerEntryV1.username.equals(incomingPlayerUsername)
+                && !MigrationService.isPremiumOwner(playerEntryV1, incomingPlayerUsername, incomingUuid)) {
+            return langConfig.differentUsernameCase.getNonTranslatable(playerEntryV1.username);
         }
 
         if (config.maxLoginTries != -1 && playerEntryV1.lastKickedDate.plusSeconds(config.resetLoginAttemptsTimeout).isAfter(ZonedDateTime.now())) {
@@ -299,6 +320,9 @@ public class AuthEventHandler {
             update = true;
         }
         playerAuth.easyAuth$setPlayerEntryV1(cache);
+        // Set before setSkipAuth: a takeover session must not skip the authentication
+        MigrationService.Takeover takeover = ((TakeoverHolder) connection).easyAuth$getTakeover();
+        playerAuth.easyAuth$setTakeover(takeover);
 
         playerAuth.easyAuth$setIpAddress(connection);
         playerAuth.easyAuth$setSkipAuth();
@@ -311,7 +335,7 @@ public class AuthEventHandler {
             playerAuth.easyAuth$setAuthenticated(true);
 
             update = false;
-        } else if (cache.lastIp.equals(playerAuth.easyAuth$getIpAddress()) && cache.lastAuthenticatedDate.plusSeconds(config.sessionTimeout).isAfter(ZonedDateTime.now())) {
+        } else if (takeover == null && cache.lastIp.equals(playerAuth.easyAuth$getIpAddress()) && cache.lastAuthenticatedDate.plusSeconds(config.sessionTimeout).isAfter(ZonedDateTime.now())) {
             playerAuth.easyAuth$setAuthenticated(true);
 
             cache.lastAuthenticatedDate = ZonedDateTime.now();
@@ -391,6 +415,10 @@ public class AuthEventHandler {
         }
 
         PlayerAuth playerAuth = (PlayerAuth) player;
+        if (playerAuth.easyAuth$getTakeover() != null) {
+            return false;
+        }
+
         if (extendedConfig.skipAllAuthChecksNotForRegisteredPlayers && !playerAuth.easyAuth$getPlayerEntryV1().password.isEmpty()) {
             return false;
         }
@@ -420,6 +448,8 @@ public class AuthEventHandler {
 
         if (command.startsWith("login ")
                 || command.startsWith("register ")
+                || command.equals("claim")
+                || command.startsWith("migrate ")
                 || (extendedConfig.aliases.login && command.startsWith("l "))
                 || (extendedConfig.aliases.register && command.startsWith("reg "))) {
             return InteractionResult.PASS;

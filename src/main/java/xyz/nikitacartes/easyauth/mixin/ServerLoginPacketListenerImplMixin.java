@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.nikitacartes.easyauth.EasyAuth;
 import xyz.nikitacartes.easyauth.interfaces.TakeoverHolder;
@@ -182,6 +183,16 @@ public abstract class ServerLoginPacketListenerImplMixin {
         state = getReadyState();
         ci.cancel();
     }
+
+    //? if >=1.21.9 && <26.4 {
+    /*@ModifyVariable(method = "startClientVerification", at = @At("HEAD"), argsOnly = true)
+    private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
+        if (EasyAuth.extendedConfig.forcedOfflineUuid && profile != null) {
+            return UUIDUtil.createOfflineProfile(profile.name());
+        }
+        return profile;
+    }
+    *///?}
 
     @Unique
     private GameProfile getGameProfile(String name) {

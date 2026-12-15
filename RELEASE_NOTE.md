@@ -29,6 +29,7 @@
 - A premium player did not get the advancements and the statistics of the offline account
 - `exempt-online-players` in `ip-limit` did not exempt a premium player that logs in with `premium-auto-login`
 - `max-concurrent-sessions-per-ip` counted the old session of a player that joins again from the same IP
+- Minecraft 1.21.9 to 26.3: with `forced-offline-uuid`, the client of a premium player could get the premium UUID instead of the offline UUID. Spectators could not fly through blocks, and tamed animals did not sit [#294](https://github.com/NikitaCartes/EasyAuth/issues/294)
 
 ---
 

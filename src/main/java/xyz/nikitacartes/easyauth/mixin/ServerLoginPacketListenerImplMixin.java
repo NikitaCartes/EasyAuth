@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.nikitacartes.easyauth.EasyAuth;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
@@ -117,6 +118,14 @@ public abstract class ServerLoginPacketListenerImplMixin {
                 LogError("checkPremium error", e);
             }
         }
+    }
+
+    @ModifyVariable(method = "startClientVerification", at = @At("HEAD"), argsOnly = true)
+    private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
+        if (EasyAuth.extendedConfig.forcedOfflineUuid && profile != null) {
+            return UUIDUtil.createOfflineProfile(profile.name());
+        }
+        return profile;
     }
 
     @Unique

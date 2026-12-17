@@ -81,7 +81,7 @@ public class ExtendedConfigV1 extends ConfigTemplate {
     @Comment("""
             
             List of allowed custom packet identifiers for players who are not logged in.
-            Works similarly to allowedCommands by checking packet identifier prefix.
+            The packet identifier must match an entry exactly.
             For custom payload packets, use channel identifiers (e.g. voicechat:request_secret).
             With debug logging enabled, you can see declined custom packets in the console with their identifiers.""")
     public List<String> allowedCustomPackets = new ArrayList<>();

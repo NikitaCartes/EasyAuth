@@ -168,7 +168,7 @@ public class EasyAuth {
                 literals.remove("reg");
             }
             if (loginAlias) {
-                literals.remove("log");
+                literals.remove("l");
             }
 
             CommandNode<CommandSourceStack> rootNode = serverCommandManager.getDispatcher().getRoot();
@@ -177,7 +177,7 @@ public class EasyAuth {
                     node.getName().equals("register") ||
                     node.getName().equals("login") ||
                     (regAlias && node.getName().equals("reg")) ||
-                    (loginAlias && node.getName().equals("log")));
+                    (loginAlias && node.getName().equals("l")));
         } catch (NoSuchFieldException | IllegalAccessException e) {
             LogError("Error while reloading commands: ", e);
             return;

@@ -2,8 +2,6 @@ accessWidener	v1	named
 
 accessible class net/minecraft/server/network/ServerLoginPacketListenerImpl$State
 accessible field net/minecraft/server/network/ServerLoginPacketListenerImpl authenticatedProfile Lcom/mojang/authlib/GameProfile;
-accessible field net/minecraft/stats/ServerStatsCounter file Ljava/io/File;
-mutable field net/minecraft/stats/ServerStatsCounter file Ljava/io/File;
 accessible class net/minecraft/server/players/GameProfileCache$GameProfileInfo
 accessible field net/minecraft/world/entity/player/Inventory selected I
 accessible field net/minecraft/server/level/ServerPlayer server Lnet/minecraft/server/MinecraftServer;

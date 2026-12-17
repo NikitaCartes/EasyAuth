@@ -291,8 +291,13 @@ public class AuthEventHandler {
         }
 
         // Check concurrent session limit per IP
-        boolean isOnlinePlayer = config.premiumAutoLogin && (onlinePlayer != null) && ((PlayerAuth) onlinePlayer).easyAuth$isUsingMojangAccount();
-        if (IpLimitManager.isConcurrentSessionLimitExceeded(manager.getServer(), ip, isOnlinePlayer)) {
+        // The joining player is not constructed yet, thus read the premium status from the entry
+        boolean isOnlinePlayer = config.premiumAutoLogin && manager.getServer().usesAuthentication()
+                && MigrationService.isPremiumOwner(playerEntryV1, incomingPlayerUsername, incomingUuid);
+        // The server kicks the online player with the same UUID. A join from the same IP thus adds no session.
+        boolean replacesSession = onlinePlayer != null && onlinePlayer.getUUID().equals(incomingUuid)
+                && ip.equals(((PlayerAuth) onlinePlayer).easyAuth$getIpAddress());
+        if (!replacesSession && IpLimitManager.isConcurrentSessionLimitExceeded(manager.getServer(), ip, isOnlinePlayer)) {
             LogDebug("Player " + incomingPlayerUsername + " blocked: concurrent session limit exceeded for IP " + ip);
             IpLimitManager.notifyAdmins(manager.getServer(), ip, incomingPlayerUsername);
             return langConfig.sessionLimitExceeded.getNonTranslatable();

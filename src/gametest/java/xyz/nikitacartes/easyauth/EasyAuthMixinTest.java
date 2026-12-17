@@ -14,19 +14,26 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
+import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import java.net.InetSocketAddress;
 //?}
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 import xyz.nikitacartes.easyauth.config.ExtendedConfigV1.PremiumNicknameMode;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1.OnlineAccount;
 import xyz.nikitacartes.easyauth.utils.MigrationService;
 import xyz.nikitacartes.easyauth.utils.MigrationService.Login;
+import xyz.nikitacartes.easyauth.utils.PlayersCache;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -63,6 +70,55 @@ public class EasyAuthMixinTest {
         context.assertFalse(authenticated, Component.literal("Player is authenticated at join"));
         context.assertTrue(healthSent, Component.literal("Dead player got no health packet at join"));
         context.succeed();
+    }
+
+    // The server kicks the old session of a player that joins again, thus the IP limit does not count it
+    @GameTest
+    public void rejoinIgnoresIpLimit(GameTestHelper context) {
+        MinecraftServer server = context.getLevel().getServer();
+        InetSocketAddress address = new InetSocketAddress("10.0.0.1", 25565);
+        ServerPlayer player = joinFakePlayer(context, "Rejoin", "10.0.0.1");
+        ServerPlayer neighbour = null;
+
+        boolean enabled = EasyAuth.extendedConfig.ipLimit.enabled;
+        int max = EasyAuth.extendedConfig.ipLimit.maxConcurrentSessionsPerIp;
+        Component rejoin;
+        Component other;
+        Component otherIp;
+        try {
+            EasyAuth.extendedConfig.ipLimit.enabled = true;
+            EasyAuth.extendedConfig.ipLimit.maxConcurrentSessionsPerIp = 1;
+            rejoin = AuthEventHandler.checkCanPlayerJoinServer(new NameAndId(player.getUUID(), "Rejoin"), server.getPlayerList(), address);
+            other = AuthEventHandler.checkCanPlayerJoinServer(new NameAndId(UUIDUtil.createOfflinePlayerUUID("Other1"), "Other1"), server.getPlayerList(), address);
+            // The old session is on another IP: the join adds a session to the full IP
+            ((PlayerAuth) player).easyAuth$setIpAddress("10.0.0.2");
+            neighbour = joinFakePlayer(context, "Other2", "10.0.0.1");
+            otherIp = AuthEventHandler.checkCanPlayerJoinServer(new NameAndId(player.getUUID(), "Rejoin"), server.getPlayerList(), address);
+        } finally {
+            EasyAuth.extendedConfig.ipLimit.enabled = enabled;
+            EasyAuth.extendedConfig.ipLimit.maxConcurrentSessionsPerIp = max;
+            server.getPlayerList().remove(player);
+            if (neighbour != null) {
+                server.getPlayerList().remove(neighbour);
+            }
+        }
+
+        String limit = EasyAuth.langConfig.sessionLimitExceeded.getNonTranslatable().getString();
+        context.assertTrue(rejoin == null, Component.literal("Rejoin from the same IP was rejected: " + rejoin));
+        context.assertTrue(other != null && other.getString().equals(limit), Component.literal("Another player passed the IP limit: " + other));
+        context.assertTrue(otherIp != null && otherIp.getString().equals(limit), Component.literal("Rejoin to a full IP passed the IP limit: " + otherIp));
+        context.succeed();
+    }
+
+    private static ServerPlayer joinFakePlayer(GameTestHelper context, String name, String ip) {
+        MinecraftServer server = context.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name), false);
+        ServerPlayer player = new ServerPlayer(server, context.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        ((PlayerAuth) player).easyAuth$setIpAddress(ip);
+        return player;
     }
     //?}
 
@@ -155,6 +211,56 @@ public class EasyAuthMixinTest {
         expect("claimed, old client without UUID", MigrationService.decide(PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN, true, claimedRow, name, null, never), Login.DISPLACED, null);
         claimedRow.offlinePassword = null;
         expect("migrated", MigrationService.decide(PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN, true, claimedRow, name, offline, never), Login.ONLINE, null);
+        context.succeed();
+    }
+
+    // The player constructor loads the advancements and the statistics, thus EasyAuth copies them at canPlayerLogin
+    //? if >= 1.21.5 {
+    @GameTest
+    //?} else {
+    /*@GameTest(template = EMPTY_STRUCTURE)
+    *///?}
+    public void premiumPlayerGetsOfflineFiles(GameTestHelper context) throws IOException {
+        MinecraftServer server = context.getLevel().getServer();
+        String name = "CopyFiles";
+        UUID offline = UUIDUtil.createOfflinePlayerUUID(name);
+        UUID premium = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        Path[] dirs = {
+                server.getWorldPath(LevelResource.PLAYER_DATA_DIR),
+                server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR),
+                server.getWorldPath(LevelResource.PLAYER_STATS_DIR)};
+        String[] suffixes = {".dat", ".json", ".json"};
+        for (int i = 0; i < dirs.length; i++) {
+            Files.createDirectories(dirs[i]);
+            Files.writeString(dirs[i].resolve(offline + suffixes[i]), "offline");
+        }
+        // The premium player already has statistics: EasyAuth keeps them
+        Files.writeString(dirs[2].resolve(premium + ".json"), "premium");
+
+        PlayerEntryV1 row = entry(name, OnlineAccount.TRUE, "hash");
+        row.premiumUuid = premium;
+        boolean authentication = server.usesAuthentication();
+        try {
+            PlayersCache.put(name, row);
+            server.setUsesAuthentication(true);
+            MigrationService.copyOfflineData(server, name, premium);
+            // Another premium player with the same nickname is not the owner
+            MigrationService.copyOfflineData(server, name, other);
+            check("player data copied", Files.readString(dirs[0].resolve(premium + ".dat")).equals("offline"));
+            check("advancements copied", Files.readString(dirs[1].resolve(premium + ".json")).equals("offline"));
+            check("own statistics kept", Files.readString(dirs[2].resolve(premium + ".json")).equals("premium"));
+            check("offline files kept", Files.exists(dirs[0].resolve(offline + ".dat")));
+            check("no files for another player", !Files.exists(dirs[1].resolve(other + ".json")));
+        } finally {
+            server.setUsesAuthentication(authentication);
+            PlayersCache.put(name, null);
+            for (int i = 0; i < dirs.length; i++) {
+                Files.deleteIfExists(dirs[i].resolve(offline + suffixes[i]));
+                Files.deleteIfExists(dirs[i].resolve(premium + suffixes[i]));
+                Files.deleteIfExists(dirs[i].resolve(other + suffixes[i]));
+            }
+        }
         context.succeed();
     }
 

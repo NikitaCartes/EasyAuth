@@ -245,7 +245,6 @@ public class ConfigMigration {
     }
 
     public static void configMigration(int configVersion) {
-        // Read the old keys before a save below removes them from the file
         if (configVersion < 9) {
             migratePremiumNicknameOptions();
         }

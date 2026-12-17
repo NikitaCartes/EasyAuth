@@ -3,7 +3,6 @@ package xyz.nikitacartes.easyauth.mixin;
 //? if = 1.21.6 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 *///?}
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -45,7 +44,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.entity.EntityType;
 import java.util.function.Function;
 *///?}
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 //? if >= 1.21.2 {
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -53,9 +51,6 @@ import net.minecraft.world.level.portal.TeleportTransition;
 /*import net.minecraft.world.level.portal.DimensionTransition;
 *///?}
 import net.minecraft.world.phys.Vec3;
-//? if < 1.21.11 {
-/*import net.minecraft.stats.ServerStatsCounter;
-*///?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -68,15 +63,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-//? if < 1.21.11 {
-/*import java.io.File;
-*///?}
 import java.net.SocketAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
 //? if < 1.21.11 {
 /*import java.util.Optional;
-import java.util.UUID;
 *///?}
 //? if < 1.21.2 {
 /*import java.util.function.Function;
@@ -84,6 +73,7 @@ import java.util.UUID;
 
 import static xyz.nikitacartes.easyauth.EasyAuth.*;
 import static xyz.nikitacartes.easyauth.utils.EasyLogger.*;
+import static xyz.nikitacartes.easyauth.utils.StoneCutterUtils.getId;
 import static xyz.nikitacartes.easyauth.utils.StoneCutterUtils.getName;
 //? if < 1.21.9 {
 /*import static xyz.nikitacartes.easyauth.utils.StoneCutterUtils.getUsername;
@@ -408,68 +398,10 @@ public abstract class PlayerListMixin {
         if (returnText != null) {
             // Canceling player joining with the returnText message
             cir.setReturnValue(returnText);
+        } else {
+            MigrationService.copyOfflineData(server, getName(profile), getId(profile));
         }
     }
-
-    //? if >= 1.21.11 {
-    @ModifyReturnValue(method = "locateStatsFile(Lcom/mojang/authlib/GameProfile;)Ljava/nio/file/Path;",
-            at = @At("RETURN")
-    )
-    private Path migrateOfflineStats(Path original, @Local(ordinal = 0) Path parentPath, @Local(ordinal = 1) Path onlinePath, @Local(argsOnly = true) GameProfile profile) {
-        if (!server.usesAuthentication() || extendedConfig.forcedOfflineUuid || Files.exists(onlinePath)) {
-            return original;
-        }
-        if (MigrationService.shouldSkipOfflineFallback(getName(profile))) {
-            return original;
-        }
-
-        Player player = server.getPlayerList().getPlayer(profile.id());
-        if (player != null && ((PlayerAuth) player).easyAuth$isUsingMojangAccount()) {
-            String playername = getName(profile);
-            Path offlinePath = parentPath.resolve(MigrationService.offlineDataUuid(playername) + ".json");
-            if (!Files.exists(offlinePath)) {
-                return original;
-            }
-            try {
-                Files.move(offlinePath, onlinePath);
-                LogDebug("Migrated offline stats (" + offlinePath.getFileName() + ") for player " + playername + " to online stats (" + onlinePath.getFileName() + ")");
-            } catch (Exception e) {
-                LogWarn("Failed to migrate offline stats (" + offlinePath.getFileName() + ") for player " + playername + " to online stats (" + onlinePath.getFileName() + "): " + e.getMessage());
-                return original;
-            }
-            return onlinePath;
-        }
-
-        return original;
-    }
-    //?}
-
-
-    //? if < 1.21.11 {
-    /*@Inject(method = "getPlayerStats(Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/stats/ServerStatsCounter;",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
-            )
-    )
-    private void migrateOfflineStats(Player player, CallbackInfoReturnable<ServerStatsCounter> cir, @Local UUID uUID, @Local ServerStatsCounter serverStatHandler, @Local(ordinal = 0) File serverStatsDir) {
-        File onlineFile = new File(serverStatsDir, uUID + ".json");
-        if (server.usesAuthentication() && !extendedConfig.forcedOfflineUuid && ((PlayerAuth) player).easyAuth$isUsingMojangAccount() && !onlineFile.exists()
-                && !MigrationService.shouldSkipOfflineFallback(getName(player.getGameProfile()))) {
-            String playername = getName(player.getGameProfile());
-            File offlineFile = new File(onlineFile.getParent(), MigrationService.offlineDataUuid(playername) + ".json");
-            if (!offlineFile.exists()) {
-                return;
-            }
-            if (!offlineFile.renameTo(onlineFile)) {
-                LogWarn("Failed migrate offline stats (" + offlineFile.getName() + ") for player " + playername + " to online stats (" + onlineFile.getName() + ")");
-                serverStatHandler.file = onlineFile;
-            } else {
-                LogDebug("Migrated offline stats (" + offlineFile.getName() + ") for player " + playername + " to online stats (" + onlineFile.getName() + ")");
-            }
-        }
-    }
-    *///?}
 
     // NeoForge runs on Mojmap and needs the official lambda name. Fabric needs the intermediary name.
     //? if >= 1.21.9 {

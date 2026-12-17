@@ -35,6 +35,9 @@
 
 #### Fix
 - With `allow-case-insensitive-username=true`, `prevent-another-location-kick` ignored the letter case. A player online as `steve` blocked the player `Steve` from a different IP address. `/auth update`, `markAsOnline`, `setUuid`, `clearUuid` and `getUuid` for `steve` changed or showed the online player `Steve`
+- A premium player did not get the advancements and the statistics of the offline account. The server loads these files before EasyAuth marks the player as premium. EasyAuth now copies the files of the offline account before the server creates the player
+- `exempt-online-players` in `ip-limit` worked only when the same premium account was already on the server. Now the session limit does not block a premium player that logs in with `premium-auto-login`
+- `max-concurrent-sessions-per-ip` counted the old session of a player that joins again from the same IP. When the server did not see the disconnect yet, the player could not join until the old session timed out
 
 ---
 ### 3.5.3

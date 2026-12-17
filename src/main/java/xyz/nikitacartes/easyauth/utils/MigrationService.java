@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 
 import static xyz.nikitacartes.easyauth.EasyAuth.config;
 import static xyz.nikitacartes.easyauth.EasyAuth.extendedConfig;
+import static xyz.nikitacartes.easyauth.utils.EasyLogger.LogDebug;
 import static xyz.nikitacartes.easyauth.utils.EasyLogger.LogError;
 import static xyz.nikitacartes.easyauth.utils.EasyLogger.LogInfo;
 
@@ -248,15 +249,7 @@ public class MigrationService {
             return;
         }
         UUID to = migration.to();
-        MinecraftServer server = player.server;
-        Path data = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
-        Path advancements = server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR);
-        Path stats = server.getWorldPath(LevelResource.PLAYER_STATS_DIR);
-        List<Path[]> moves = List.of(
-                new Path[]{data.resolve(from + ".dat"), data.resolve(to + ".dat")},
-                new Path[]{data.resolve(from + ".dat_old"), data.resolve(to + ".dat_old")},
-                new Path[]{advancements.resolve(from + ".json"), advancements.resolve(to + ".json")},
-                new Path[]{stats.resolve(from + ".json"), stats.resolve(to + ".json")});
+        List<Path[]> moves = playerFiles(player.server, from, to);
         List<Path[]> done = new ArrayList<>();
         try {
             for (Path[] move : moves) {
@@ -286,5 +279,40 @@ public class MigrationService {
             return;
         }
         migration.commit().run();
+    }
+
+    /**
+     * Copies the files of the offline account to the premium player that owns the nickname and has no files.
+     * Call before the server creates the player: the constructor of the player loads the advancements and the statistics.
+     */
+    public static void copyOfflineData(MinecraftServer server, String name, UUID uuid) {
+        if (!server.usesAuthentication() || extendedConfig.forcedOfflineUuid || shouldSkipOfflineFallback(name)
+                || !isPremiumOwner(PlayersCache.get(name), name, uuid)) {
+            return;
+        }
+        for (Path[] copy : playerFiles(server, offlineDataUuid(name), uuid)) {
+            if (Files.exists(copy[0]) && !Files.exists(copy[1])) {
+                try {
+                    Files.copy(copy[0], copy[1]);
+                    LogDebug("Copied " + copy[0] + " of player " + name + " to " + copy[1]);
+                } catch (IOException e) {
+                    LogError("Failed to copy " + copy[0] + " of player " + name + " to " + copy[1], e);
+                }
+            }
+        }
+    }
+
+    /**
+     * Pairs of the files of a player: the file of the UUID "from", then the file of the UUID "to".
+     */
+    private static List<Path[]> playerFiles(MinecraftServer server, UUID from, UUID to) {
+        Path data = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        Path advancements = server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR);
+        Path stats = server.getWorldPath(LevelResource.PLAYER_STATS_DIR);
+        return List.of(
+                new Path[]{data.resolve(from + ".dat"), data.resolve(to + ".dat")},
+                new Path[]{data.resolve(from + ".dat_old"), data.resolve(to + ".dat_old")},
+                new Path[]{advancements.resolve(from + ".json"), advancements.resolve(to + ".json")},
+                new Path[]{stats.resolve(from + ".json"), stats.resolve(to + ".json")});
     }
 }

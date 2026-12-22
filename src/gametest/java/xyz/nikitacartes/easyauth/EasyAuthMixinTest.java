@@ -38,8 +38,10 @@ import xyz.nikitacartes.easyauth.utils.PlayersCache;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
@@ -112,6 +114,39 @@ public class EasyAuthMixinTest {
         context.assertTrue(rejoin == null, Component.literal("Rejoin from the same IP was rejected: " + rejoin));
         context.assertTrue(other != null && other.getString().equals(limit), Component.literal("Another player passed the IP limit: " + other));
         context.assertTrue(otherIp != null && otherIp.getString().equals(limit), Component.literal("Rejoin to a full IP passed the IP limit: " + otherIp));
+        context.succeed();
+    }
+
+    // A player that joins with the new nickname before the move would overwrite the moved files
+    @GameTest
+    public void migrationBlocksNewNickname(GameTestHelper context) throws IOException {
+        MinecraftServer server = context.getLevel().getServer();
+        InetSocketAddress address = new InetSocketAddress("10.0.0.3", 25565);
+        NameAndId newProfile = new NameAndId(UUIDUtil.createOfflinePlayerUUID("MigrateNew"), "MigrateNew");
+        ServerPlayer player = joinFakePlayer(context, "MigrateOld", "10.0.0.3");
+        Path data = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        Path oldFile = data.resolve(player.getUUID() + ".dat");
+        Path newFile = data.resolve(newProfile.id() + ".dat");
+        List<String> result = new ArrayList<>();
+        try {
+            MigrationService.scheduleMigration(player.getUUID(), newProfile.id(), () -> result.add("commit"), () -> result.add("rollback"));
+            Component early = AuthEventHandler.checkCanPlayerJoinServer(newProfile, server.getPlayerList(), address);
+            check("join before the move is rejected", early != null);
+            // Saves the player, the same as a disconnect
+            server.getPlayerList().remove(player);
+            check("player saved", Files.exists(oldFile));
+            MigrationService.movePendingData(player);
+            check("commit runs once: " + result, result.equals(List.of("commit")));
+            check("player data moved", Files.exists(newFile) && !Files.exists(oldFile));
+            Component late = AuthEventHandler.checkCanPlayerJoinServer(newProfile, server.getPlayerList(), address);
+            check("join after the move is allowed: " + late, late == null);
+        } finally {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != null) {
+                server.getPlayerList().remove(player);
+            }
+            Files.deleteIfExists(oldFile);
+            Files.deleteIfExists(newFile);
+        }
         context.succeed();
     }
 
@@ -335,6 +370,58 @@ public class EasyAuthMixinTest {
             }
         }
         context.succeed();
+    }
+
+    // /migrate must not lose the files of the player or the files that the new nickname already has
+    //? if >= 1.21.5 {
+    @GameTest
+    //?} else {
+    /*@GameTest(template = EMPTY_STRUCTURE)
+    *///?}
+    public void migrateKeepsAllFiles(GameTestHelper context) throws IOException {
+        Path dir = Files.createTempDirectory("easyauth-migrate");
+        Path oldData = dir.resolve("old.dat");
+        Path newData = dir.resolve("new.dat");
+        Path oldStats = dir.resolve("old.json");
+        Path newStats = dir.resolve("new.json");
+        try {
+            Files.writeString(oldData, "player");
+            Files.writeString(newData, "other");
+            Files.writeString(oldStats, "stats");
+
+            // The second copy fails: its target directory does not exist
+            boolean moved = MigrationService.moveFiles(List.of(new Path[]{oldData, newData}, new Path[]{oldStats, dir.resolve("missing/new.json")}));
+            check("failed copy reported", !moved);
+            check("originals kept after a failure", Files.readString(oldData).equals("player") && Files.readString(oldStats).equals("stats"));
+            check("target restored after a failure", Files.readString(newData).equals("other"));
+            check("no backup left after a failure", backups(dir).isEmpty());
+
+            // new.json has no source: it belongs to the previous owner of the nickname too
+            Files.delete(oldStats);
+            Files.writeString(newStats, "other stats");
+            moved = MigrationService.moveFiles(List.of(new Path[]{oldData, newData}, new Path[]{oldStats, newStats}));
+            check("files moved", moved && Files.readString(newData).equals("player") && !Files.exists(oldData));
+            check("statistics of the previous owner not used", !Files.exists(newStats));
+            check("previous files kept", backups(dir).equals(List.of("other", "other stats")));
+        } finally {
+            try (Stream<Path> files = Files.list(dir)) {
+                for (Path file : files.toList()) {
+                    Files.delete(file);
+                }
+            }
+            Files.delete(dir);
+        }
+        context.succeed();
+    }
+
+    private static List<String> backups(Path dir) throws IOException {
+        List<String> contents = new ArrayList<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path file : files.filter(path -> path.getFileName().toString().contains("_replaced_")).sorted().toList()) {
+                contents.add(Files.readString(file));
+            }
+        }
+        return contents;
     }
 
     private static PlayerEntryV1 entry(String name, OnlineAccount account, String password) {

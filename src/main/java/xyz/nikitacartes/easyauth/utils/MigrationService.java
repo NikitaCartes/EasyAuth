@@ -9,9 +9,11 @@ import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1.OnlineAccount;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -80,8 +82,9 @@ public class MigrationService {
     private static final Pattern MOJANG_NAME = Pattern.compile("^[a-zA-Z0-9_]{1,16}$");
 
     /**
-     * @param to     UUID that gets the player data
-     * @param commit changes of the entries, applied after all files moved
+     * @param to       UUID that gets the player data
+     * @param commit   changes of the entries, applied after all files moved
+     * @param rollback changes of the entries, applied when the files stay with the old UUID
      */
     private record PendingMigration(UUID to, Runnable commit, Runnable rollback) {
     }
@@ -232,9 +235,17 @@ public class MigrationService {
     }
 
     /**
+     * Whether the files of another player move to this UUID soon. A player that joins with this UUID before the move
+     * would overwrite the moved files at the next save.
+     */
+    public static boolean isMigrationTarget(UUID player) {
+        return pendingMigrations.values().stream().anyMatch(migration -> migration.to().equals(player));
+    }
+
+    /**
      * Moves the files of the player to the new UUID when the player disconnects, then runs the commit.
      * The entries change only after the move: until then, the old entry keeps the files away from the premium player.
-     * When a move fails, the files move back and the rollback runs.
+     * When the move fails, the old UUID keeps all files and the rollback runs.
      */
     public static void scheduleMigration(UUID from, UUID to, Runnable commit, Runnable rollback) {
         pendingMigrations.put(from, new PendingMigration(to, commit, rollback));
@@ -250,36 +261,67 @@ public class MigrationService {
             return;
         }
         UUID to = migration.to();
-        List<Path[]> moves = playerFiles(player.server, from, to);
-        List<Path[]> done = new ArrayList<>();
+        // A forced UUID can already be the UUID of the new nickname
+        if (from.equals(to) || moveFiles(playerFiles(player.server, from, to))) {
+            migration.commit().run();
+        } else {
+            LogError("The migration of player " + StoneCutterUtils.getUsername(player) + " from " + from + " to " + to + " is cancelled");
+            migration.rollback().run();
+        }
+    }
+
+    /**
+     * Copies all files, then deletes the originals. When a copy fails, the originals stay unchanged.
+     * EasyAuth renames the existing target files and does not delete them: a nickname without a password can have
+     * player data, for example after /auth remove.
+     *
+     * @param files pairs of a source file and a target file
+     * @return false when a copy failed
+     */
+    public static boolean moveFiles(List<Path[]> files) {
+        String backupSuffix = "_replaced_" + LocalDateTime.now().toString().replace(":", "-");
+        // Targets that are free or contain a copy
+        List<Path> targets = new ArrayList<>();
         try {
-            for (Path[] move : moves) {
-                if (Files.exists(move[0])) {
-                    // An entry without a password can be the target: its files have no owner
-                    Files.move(move[0], move[1], StandardCopyOption.REPLACE_EXISTING);
-                    done.add(move);
+            for (Path[] file : files) {
+                Path target = file[1];
+                if (Files.exists(target)) {
+                    Path backup = target.resolveSibling(target.getFileName() + backupSuffix);
+                    Files.move(target, backup);
+                    LogInfo("Renamed " + target + " to " + backup.getFileName() + ": /migrate replaces this file");
+                }
+                targets.add(target);
+                if (Files.exists(file[0])) {
+                    Files.copy(file[0], target);
+                    // The original is deleted below: a power loss must not leave an empty copy
+                    try (FileChannel copy = FileChannel.open(target, StandardOpenOption.WRITE)) {
+                        copy.force(true);
+                    }
                 }
             }
         } catch (IOException e) {
-            LogError("Failed to move the data of player " + StoneCutterUtils.getUsername(player) + " from " + from + " to " + to + ". The migration is cancelled", e);
-            boolean movedBack = true;
-            for (int i = done.size() - 1; i >= 0; i--) {
+            LogError("Failed to copy the player data", e);
+            for (Path target : targets) {
                 try {
-                    Files.move(done.get(i)[1], done.get(i)[0]);
-                } catch (IOException rollbackError) {
-                    movedBack = false;
-                    LogError("Failed to move " + done.get(i)[1] + " back to " + done.get(i)[0], rollbackError);
+                    Files.deleteIfExists(target);
+                    Path backup = target.resolveSibling(target.getFileName() + backupSuffix);
+                    if (Files.exists(backup)) {
+                        Files.move(backup, target);
+                    }
+                } catch (IOException restoreError) {
+                    LogError("Failed to restore " + target + ". The original is the file with the suffix " + backupSuffix, restoreError);
                 }
             }
-            if (movedBack) {
-                migration.rollback().run();
-            } else {
-                // The password of the new entry keeps the files that did not move back away from other players
-                LogError("Move the files of " + to + " back to " + from + " manually. The new entry keeps the password until then");
-            }
-            return;
+            return false;
         }
-        migration.commit().run();
+        for (Path[] file : files) {
+            try {
+                Files.deleteIfExists(file[0]);
+            } catch (IOException e) {
+                LogError("Failed to delete " + file[0] + ". Its copy is " + file[1] + ". Delete the original manually", e);
+            }
+        }
+        return true;
     }
 
     /**

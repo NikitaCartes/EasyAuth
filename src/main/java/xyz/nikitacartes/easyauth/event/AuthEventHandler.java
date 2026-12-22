@@ -249,6 +249,10 @@ public class AuthEventHandler {
         // A premium player and an offline player can use one nickname with two UUIDs.
         // The vanilla duplicate check compares UUIDs, thus the premium player wins here.
         UUID incomingUuid = StoneCutterUtils.getId(profile);
+        // The player that used /migrate is still online with the old nickname
+        if (MigrationService.isMigrationTarget(incomingUuid)) {
+            return langConfig.playerAlreadyOnline.getNonTranslatable(incomingPlayerUsername);
+        }
         if (onlinePlayer != null && !onlinePlayer.getUUID().equals(incomingUuid)) {
             if (((PlayerAuth) onlinePlayer).easyAuth$isUsingMojangAccount()) {
                 return langConfig.playerAlreadyOnline.getNonTranslatable(incomingPlayerUsername);

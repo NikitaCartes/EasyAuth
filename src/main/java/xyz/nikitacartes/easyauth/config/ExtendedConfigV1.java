@@ -229,6 +229,16 @@ public class ExtendedConfigV1 extends ConfigTemplate {
     public PremiumNicknameMode offlinePlayersWithPremiumNicknames = PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN;
 
     @Comment("""
+
+            Keep the whitelist access of a player when the nickname or the UUID changes:
+            after /migrate, add the new nickname to the whitelist.
+            After a premium player links an offline account with /login, add the premium UUID to the whitelist.
+            This applies only when the old nickname is in the whitelist or belongs to an operator.
+            The old nickname stays in the whitelist. After /claim, the whitelist does not change.
+            If false, change the whitelist manually before the player joins again.""")
+    public boolean whitelistMigratedNickname = true;
+
+    @Comment("""
             
             IP Limit Settings - Restrict the number of accounts that can be registered/logged in from the same IP address.""")
     public IpLimitSettings ipLimit = new IpLimitSettings();

@@ -16,6 +16,7 @@
   - `MIGRATE_ALWAYS`: the server kicks new offline players with premium nicknames. Registered offline players must use `/migrate`, even when the premium player did not join
 - `/claim` (permission `easyauth.commands.claim`, default `true`): a premium player takes the nickname from an offline account and starts with a new player. The offline account waits for `/migrate`
 - `/migrate <new nickname> <password>` (permission `easyauth.commands.migrate`, default `true`): an offline player that lost the nickname moves the account, the player data, the advancements and the statistics to a new nickname. The files move when the player disconnects. When a move fails, the old account keeps the files and the new nickname is free again
+- `whitelist-migrated-nickname` in `extended.conf` (default `true`): a player keeps the whitelist access when the nickname or the UUID changes. After `/migrate`, EasyAuth adds the new nickname to the whitelist. After a premium player links an offline account with `/login`, EasyAuth adds the premium UUID. This applies only when the old nickname is in the whitelist or belongs to an operator. The old nickname stays in the whitelist. After `/claim`, the whitelist does not change
 
 #### Changes
 - `offline-players-with-premium-nicknames` replaces `prevent-offline-players-with-online-usernames` and `check-offline-players-with-online-usernames`. The config migration sets `BLOCK_REGISTRATION` for `prevent-...=true`, `MIGRATE_ON_PREMIUM_JOIN` for `check-...=true`, and `ALLOW` for other values

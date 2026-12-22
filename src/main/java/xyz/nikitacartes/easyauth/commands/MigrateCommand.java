@@ -187,6 +187,7 @@ public class MigrateCommand {
                 playerData.lastIp = "";
             }
             playerData.update();
+            StoneCutterUtils.copyWhitelistEntry(player, newUuid, entry.username);
         }, () -> {
             // The new nickname is free again: the player can use /migrate again from the old nickname
             entry.password = "";

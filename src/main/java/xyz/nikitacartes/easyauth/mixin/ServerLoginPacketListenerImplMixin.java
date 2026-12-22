@@ -120,7 +120,7 @@ public abstract class ServerLoginPacketListenerImplMixin {
             }
             case CONTESTED -> offlineProfileAfterAuthentication = true;
             case DISPLACED -> {
-                ((TakeoverHolder) connection).easyAuth$setTakeover(new MigrationService.Takeover(MigrationService.Kind.DISPLACED, null));
+                ((TakeoverHolder) connection).easyAuth$setTakeover(new MigrationService.Takeover(MigrationService.Kind.DISPLACED, null, null));
                 allowOfflineLogin(username, ci);
             }
             case OFFLINE -> {
@@ -155,7 +155,7 @@ public abstract class ServerLoginPacketListenerImplMixin {
         /*GameProfile premiumProfile = this.gameProfile;
         *///?}
         String username = StoneCutterUtils.getName(premiumProfile);
-        ((TakeoverHolder) connection).easyAuth$setTakeover(new MigrationService.Takeover(MigrationService.Kind.CONTESTED, StoneCutterUtils.getId(premiumProfile)));
+        ((TakeoverHolder) connection).easyAuth$setTakeover(new MigrationService.Takeover(MigrationService.Kind.CONTESTED, StoneCutterUtils.getId(premiumProfile), username));
         // With allow-case-insensitive-username=false, the letter case of the offline account can differ
         PlayerEntryV1 playerData = PlayersCache.get(username);
         String offlineName = playerData != null ? playerData.username : username;

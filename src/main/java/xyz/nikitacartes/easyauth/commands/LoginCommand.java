@@ -86,6 +86,7 @@ public class LoginCommand {
                 LogLogin("Player " + username + " linked the offline account to premium account " + takeover.premiumUuid());
                 playerData.onlineAccount = PlayerEntryV1.OnlineAccount.TRUE;
                 playerData.premiumUuid = takeover.premiumUuid();
+                StoneCutterUtils.copyWhitelistEntry(player, takeover.premiumUuid(), takeover.premiumName());
                 playerAuth.easyAuth$setTakeover(null);
                 langConfig.premiumClaimLinked.send(source);
             }

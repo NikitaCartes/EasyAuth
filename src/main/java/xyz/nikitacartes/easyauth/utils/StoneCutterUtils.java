@@ -19,6 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.UserWhiteList;
+import net.minecraft.server.players.UserWhiteListEntry;
 import net.minecraft.world.entity.Entity;
 //? if < 1.21.6 {
 /*import net.minecraft.world.entity.EntityType;
@@ -43,6 +45,9 @@ import java.util.Objects;
 /*import java.util.Optional;
 *///?}
 import java.util.UUID;
+
+import static xyz.nikitacartes.easyauth.EasyAuth.extendedConfig;
+import static xyz.nikitacartes.easyauth.utils.EasyLogger.LogInfo;
 
 public class StoneCutterUtils {
 
@@ -268,6 +273,30 @@ public class StoneCutterUtils {
         //?} else {
         /*return operatorEntry.getLevel() >= 3;
          *///?}
+    }
+
+    /**
+     * Adds the profile of the next join to the whitelist when the player passes the whitelist with the current profile.
+     * The old entry stays: EasyWhitelist compares nicknames, and after /migrate the premium player uses the old nickname.
+     */
+    public static void copyWhitelistEntry(ServerPlayer player, UUID newUuid, String newName) {
+        if (!extendedConfig.whitelistMigratedNickname) {
+            return;
+        }
+        PlayerList playerManager = player.server.getPlayerList();
+        //? if >= 1.21.9 {
+        NameAndId oldProfile = new NameAndId(player.getGameProfile());
+        NameAndId newProfile = new NameAndId(newUuid, newName);
+        //?} else {
+        /*GameProfile oldProfile = player.getGameProfile();
+        GameProfile newProfile = new GameProfile(newUuid, newName);
+        *///?}
+        UserWhiteList whitelist = playerManager.getWhiteList();
+        // Operators pass the whitelist without an entry
+        if (whitelist.isWhiteListed(oldProfile) || playerManager.isOp(oldProfile)) {
+            whitelist.add(new UserWhiteListEntry(newProfile));
+            LogInfo("Added " + newName + " (" + newUuid + ") to the whitelist. The player joined as " + getUsername(player) + " (" + player.getUUID() + ")");
+        }
     }
 
 }

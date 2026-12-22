@@ -49,8 +49,9 @@ public class MigrationService {
      * Takeover state of one connection. The login phase sets it, and the player keeps it for the session.
      *
      * @param premiumUuid Mojang UUID of a CONTESTED player, null for DISPLACED
+     * @param premiumName nickname of a CONTESTED player in the letter case of the Mojang account, null for DISPLACED
      */
-    public record Takeover(Kind kind, UUID premiumUuid) {
+    public record Takeover(Kind kind, UUID premiumUuid, String premiumName) {
     }
 
     public enum Login {

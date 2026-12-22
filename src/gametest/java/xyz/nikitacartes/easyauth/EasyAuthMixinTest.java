@@ -17,8 +17,12 @@ import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.UserWhiteList;
+import net.minecraft.server.players.UserWhiteListEntry;
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
+import xyz.nikitacartes.easyauth.utils.AuthHelper;
+import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 import java.net.InetSocketAddress;
 //?}
 import net.minecraft.core.UUIDUtil;
@@ -34,6 +38,7 @@ import xyz.nikitacartes.easyauth.utils.PlayersCache;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -107,6 +112,74 @@ public class EasyAuthMixinTest {
         context.assertTrue(rejoin == null, Component.literal("Rejoin from the same IP was rejected: " + rejoin));
         context.assertTrue(other != null && other.getString().equals(limit), Component.literal("Another player passed the IP limit: " + other));
         context.assertTrue(otherIp != null && otherIp.getString().equals(limit), Component.literal("Rejoin to a full IP passed the IP limit: " + otherIp));
+        context.succeed();
+    }
+
+    // /migrate must not lock a whitelisted player out, and must not let other players in
+    @GameTest
+    public void migrateCopiesWhitelistEntry(GameTestHelper context) {
+        MinecraftServer server = context.getLevel().getServer();
+        UserWhiteList whitelist = server.getPlayerList().getWhiteList();
+        ServerPlayer player = joinFakePlayer(context, "WhitelistOld", "10.0.0.4");
+        NameAndId oldProfile = new NameAndId(player.getGameProfile());
+        NameAndId newProfile = new NameAndId(UUIDUtil.createOfflinePlayerUUID("WhitelistNew"), "WhitelistNew");
+        try {
+            StoneCutterUtils.copyWhitelistEntry(player, newProfile.id(), newProfile.name());
+            check("player without an entry gets no entry", !whitelist.isWhiteListed(newProfile));
+            whitelist.add(new UserWhiteListEntry(oldProfile));
+            StoneCutterUtils.copyWhitelistEntry(player, newProfile.id(), newProfile.name());
+            check("new nickname is in the whitelist", whitelist.isWhiteListed(newProfile));
+            check("old nickname stays in the whitelist", whitelist.isWhiteListed(oldProfile));
+        } finally {
+            whitelist.remove(oldProfile);
+            whitelist.remove(newProfile);
+            server.getPlayerList().remove(player);
+        }
+        context.succeed();
+    }
+
+    // After the link, the next join uses the premium UUID: the vanilla whitelist compares UUIDs
+    @GameTest
+    public void linkWithLoginCopiesWhitelistEntry(GameTestHelper context) {
+        MinecraftServer server = context.getLevel().getServer();
+        UserWhiteList whitelist = server.getPlayerList().getWhiteList();
+        // The offline account and the Mojang account can differ in the letter case
+        ServerPlayer player = joinFakePlayer(context, "linkedplayer", "10.0.0.5");
+        PlayerAuth playerAuth = (PlayerAuth) player;
+        PlayerEntryV1 playerData = playerAuth.easyAuth$getPlayerEntryV1();
+        NameAndId oldProfile = new NameAndId(player.getGameProfile());
+        NameAndId premiumProfile = new NameAndId(UUID.randomUUID(), "LinkedPlayer");
+        MigrationService.Takeover takeover = new MigrationService.Takeover(MigrationService.Kind.CONTESTED, premiumProfile.id(), premiumProfile.name());
+        boolean option = EasyAuth.extendedConfig.whitelistMigratedNickname;
+        try {
+            playerData.password = AuthHelper.hashPassword("secret".toCharArray());
+            whitelist.add(new UserWhiteListEntry(oldProfile));
+
+            EasyAuth.extendedConfig.whitelistMigratedNickname = false;
+            playerAuth.easyAuth$setTakeover(takeover);
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "login secret");
+            check("linked with the option off", playerAuth.easyAuth$isAuthenticated() && premiumProfile.id().equals(playerData.premiumUuid));
+            check("whitelist unchanged with the option off", !whitelist.isWhiteListed(premiumProfile));
+
+            EasyAuth.extendedConfig.whitelistMigratedNickname = true;
+            playerAuth.easyAuth$setAuthenticated(false);
+            playerAuth.easyAuth$setTakeover(takeover);
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "login wrong");
+            check("wrong password does not change the whitelist", !whitelist.isWhiteListed(premiumProfile));
+            server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "login secret");
+            check("premium UUID is in the whitelist", whitelist.isWhiteListed(premiumProfile));
+            check("entry has the nickname of the Mojang account", List.of(whitelist.getUserList()).contains("LinkedPlayer"));
+        } finally {
+            EasyAuth.extendedConfig.whitelistMigratedNickname = option;
+            whitelist.remove(oldProfile);
+            whitelist.remove(premiumProfile);
+            server.getPlayerList().remove(player);
+            // The next run must not load the linked entry
+            playerData.password = "";
+            playerData.onlineAccount = OnlineAccount.UNKNOWN;
+            playerData.premiumUuid = null;
+            playerData.update();
+        }
         context.succeed();
     }
 

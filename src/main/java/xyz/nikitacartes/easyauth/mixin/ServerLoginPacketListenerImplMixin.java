@@ -44,14 +44,14 @@ public abstract class ServerLoginPacketListenerImplMixin {
 
     @Final
     @Shadow
-    MinecraftServer server;
+    private MinecraftServer server;
 
     @Final
     @Shadow
-    Connection connection;
+    private Connection connection;
 
     @Shadow
-    public abstract void disconnect(Component reason);
+    public abstract void disconnect(Component component);
 
     @Unique
     private volatile boolean offlineProfileAfterAuthentication = false;

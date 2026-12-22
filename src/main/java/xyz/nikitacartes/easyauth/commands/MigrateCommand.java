@@ -44,7 +44,6 @@ import static xyz.nikitacartes.easyauth.utils.EasyLogger.LogInfo;
  */
 public class MigrateCommand {
     // The entry of a DISPLACED player can belong to the premium player, thus the counters of the entry are not used.
-    // ponytail: in-memory counters, a server restart resets them
     private static final Map<String, Integer> tries = new HashMap<>();
     private static final Map<String, ZonedDateTime> kickedDates = new HashMap<>();
 
@@ -70,7 +69,7 @@ public class MigrateCommand {
         }
 
         String oldName = StoneCutterUtils.getUsername(player);
-        String key = oldName.toLowerCase(Locale.ROOT);
+        String key = oldName.toLowerCase(Locale.ENGLISH);
         ZonedDateTime kickedDate = kickedDates.get(key);
         if (kickedDate != null && kickedDate.plusSeconds(config.resetLoginAttemptsTimeout).isAfter(ZonedDateTime.now())) {
             player.connection.disconnect(langConfig.loginTriesExceeded.get());
@@ -118,7 +117,7 @@ public class MigrateCommand {
         }
         String oldName = StoneCutterUtils.getUsername(player);
         if (!correct) {
-            String key = oldName.toLowerCase(Locale.ROOT);
+            String key = oldName.toLowerCase(Locale.ENGLISH);
             int count = tries.merge(key, 1, Integer::sum);
             if (config.maxLoginTries != -1 && count >= config.maxLoginTries) {
                 tries.remove(key);
@@ -162,8 +161,6 @@ public class MigrateCommand {
         entry.uuid = newUuid;
 
         // Reserve the new nickname at once.
-        // ponytail: a login with the new nickname before the database write ends replaces the reservation in the cache.
-        // The window is the time of one database write. Write synchronously if this ever happens.
         PlayersCache.put(entry.username, entry);
         THREADPOOL.execute(() -> {
             if (isNew) {

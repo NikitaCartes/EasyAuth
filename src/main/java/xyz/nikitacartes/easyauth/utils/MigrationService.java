@@ -101,7 +101,8 @@ public class MigrationService {
     }
 
     /**
-     * Whether CONTESTED and DISPLACED sessions (/claim and /migrate) are available.
+     * Whether new takeovers can start: CONTESTED sessions (/claim), and DISPLACED sessions of MIGRATE_ALWAYS.
+     * After an earlier /claim, the DISPLACED session (/migrate) starts even when this method returns false.
      */
     public static boolean takeoversEnabled() {
         // forced-offline-uuid gives the files of the offline player to the premium player.

@@ -55,7 +55,7 @@
   "text.easyauth.premiumNicknameBlocked": "§cThis nickname belongs to a premium Minecraft account.\n§6Join with a different nickname.",
   "text.easyauth.premiumNicknameContested": "§6An offline player already uses this nickname.\n§6Use §e/login <password> §6with the password of that account to keep its progress,\n§6or use §e/claim §6to take the nickname and start over.",
   "text.easyauth.premiumClaimLinked": "§aThe account is now linked to your premium Minecraft account.",
-  "text.easyauth.premiumClaimFresh": "§aThe nickname is now yours. Join again to start with a new player.",
+  "text.easyauth.premiumClaimFresh": "§aThe nickname is now yours. Rejoin.",
   "text.easyauth.premiumNicknameDisplaced": "§cThis nickname now belongs to a premium Minecraft account.\n§6Use §e/migrate <new nickname> <password> §6to move your account and progress to a new nickname.",
   "text.easyauth.migrateSuccess": "§aYour account moved to §e%s§a. Join with this nickname.",
   "text.easyauth.migrateNameTaken": "§cThe nickname §e%s §cis already taken.",

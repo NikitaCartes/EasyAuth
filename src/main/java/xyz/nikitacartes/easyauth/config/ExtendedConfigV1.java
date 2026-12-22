@@ -223,9 +223,11 @@ public class ExtendedConfigV1 extends ConfigTemplate {
               The server kicks a new offline player. A registered offline player must use /migrate,
               even when the premium player did not join.
             All values need online-mode=true. When offline-by-default is true, the server uses ALLOW.
-            /claim and /migrate are not available when forced-offline-uuid is true, or with a global password
-            that is not single-use. Then the premium player logs in with the offline password, the same as ALLOW,
-            and BLOCK_REGISTRATION and MIGRATE_ALWAYS only kick new offline players.""")
+            When forced-offline-uuid is true, or with a global password that is not single-use,
+            /claim is not available and the premium player logs in with the offline password, the same as ALLOW.
+            BLOCK_REGISTRATION and MIGRATE_ALWAYS then only kick new offline players.
+            Only an offline player that lost the nickname through an earlier /claim uses /migrate.
+            Other registered offline players keep the nickname and use /login.""")
     public PremiumNicknameMode offlinePlayersWithPremiumNicknames = PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN;
 
     @Comment("""

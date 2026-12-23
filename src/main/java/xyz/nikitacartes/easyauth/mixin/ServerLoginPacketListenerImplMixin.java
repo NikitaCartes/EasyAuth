@@ -184,15 +184,32 @@ public abstract class ServerLoginPacketListenerImplMixin {
         ci.cancel();
     }
 
-    //? if >=1.21.9 && <26.4 {
+    // forced-offline-uuid: replace the profile before tick() reads it and sends it to the client.
+    // QUERY_START of Fabric API is too late: since 1.20.2, tick() reads the profile before that event.
+    //? if >=26.4 {
+    @ModifyVariable(method = {"startOfflineClientVerification", "applyConnectionEncryption"}, at = @At("HEAD"), argsOnly = true, require = 2)
+    private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
+        return EasyAuth.extendedConfig.forcedOfflineUuid ? getOfflineProfile(profile) : profile;
+    }
+    //?} elif >= 1.20.2 {
     /*@ModifyVariable(method = "startClientVerification", at = @At("HEAD"), argsOnly = true)
     private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
-        if (EasyAuth.extendedConfig.forcedOfflineUuid && profile != null) {
-            return UUIDUtil.createOfflineProfile(profile.name());
+        return EasyAuth.extendedConfig.forcedOfflineUuid ? getOfflineProfile(profile) : profile;
+    }
+    *///?} else {
+    /*@Inject(method = "tick()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;handleAcceptedLogin()V"))
+    private void easyauth$forceOfflineUuid(CallbackInfo ci) {
+        if (EasyAuth.extendedConfig.forcedOfflineUuid) {
+            this.gameProfile = getOfflineProfile(this.gameProfile);
         }
-        return profile;
     }
     *///?}
+
+    @Unique
+    private static GameProfile getOfflineProfile(GameProfile profile) {
+        String name = StoneCutterUtils.getName(profile);
+        return new GameProfile(MigrationService.offlineDataUuid(name), name);
+    }
 
     @Unique
     private GameProfile getGameProfile(String name) {

@@ -125,7 +125,8 @@ public class MigrationService {
     }
 
     /**
-     * UUID of the offline player data of the account with this nickname, for a premium player without own files:
+     * UUID of the offline player data of the account with this nickname, for a premium player without own files
+     * and for a premium player with forced-offline-uuid:
      * the forced UUID of the entry, or the offline UUID of the nickname in the letter case of the entry.
      */
     public static UUID offlineDataUuid(String name) {

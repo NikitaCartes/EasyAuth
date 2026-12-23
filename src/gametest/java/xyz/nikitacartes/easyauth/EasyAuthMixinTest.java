@@ -7,12 +7,21 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 *///?}
 import net.minecraft.gametest.framework.GameTestHelper;
-//? if >= 1.21.9 {
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+//? if >= 1.21.2 {
+import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
+//?} else {
+/*import net.minecraft.network.protocol.login.ClientboundGameProfilePacket;
+*///?}
+//? if >= 1.20.2 {
+import net.minecraft.network.protocol.login.ServerboundHelloPacket;
+//?}
+import net.minecraft.server.network.ServerLoginPacketListenerImpl;
+//? if >= 1.21.9 {
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -22,7 +31,6 @@ import net.minecraft.server.players.UserWhiteListEntry;
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
 import xyz.nikitacartes.easyauth.utils.AuthHelper;
-import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 import java.net.InetSocketAddress;
 //?}
 import net.minecraft.core.UUIDUtil;
@@ -34,11 +42,19 @@ import xyz.nikitacartes.easyauth.storage.PlayerEntryV1.OnlineAccount;
 import xyz.nikitacartes.easyauth.utils.MigrationService;
 import xyz.nikitacartes.easyauth.utils.MigrationService.Login;
 import xyz.nikitacartes.easyauth.utils.PlayersCache;
+import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+//? if >= 1.20.2 {
+import java.lang.reflect.Method;
+//?}
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+//? if >=26.4 {
+import java.util.Arrays;
+//?}
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -320,6 +336,115 @@ public class EasyAuthMixinTest {
         claimedRow.offlinePassword = null;
         expect("migrated", MigrationService.decide(PremiumNicknameMode.MIGRATE_ON_PREMIUM_JOIN, true, claimedRow, name, offline, never), Login.ONLINE, null);
         context.succeed();
+    }
+
+    // #294: the UUID in the login packet must be the UUID that the server uses
+    //? if >= 1.21.5 {
+    @GameTest
+    //?} else {
+    /*@GameTest(template = EMPTY_STRUCTURE)
+    *///?}
+    public void forcedOfflineUuidReachesClient(GameTestHelper context) throws ReflectiveOperationException {
+        MinecraftServer server = context.getLevel().getServer();
+        String name = "ForcedOffline";
+        UUID offline = UUIDUtil.createOfflinePlayerUUID(name);
+        UUID premium = UUID.randomUUID();
+        UUID custom = UUID.randomUUID();
+        boolean option = EasyAuth.extendedConfig.forcedOfflineUuid;
+        boolean authentication = server.usesAuthentication();
+        try {
+            check("premium UUID with the option off", premiumLogin(server, premium, name).equals(premium));
+            EasyAuth.extendedConfig.forcedOfflineUuid = true;
+            check("offline UUID", premiumLogin(server, premium, name).equals(offline));
+
+            // /auth setUuid
+            PlayerEntryV1 row = EasyAuth.DB.getUserDataOrCreate(name);
+            row.onlineAccount = OnlineAccount.FALSE;
+            row.forcedUuid = custom.toString();
+            row.update();
+            PlayersCache.put(name, row);
+            check("forced UUID, premium player", premiumLogin(server, premium, name).equals(custom));
+            //? if >= 1.20.2 {
+            server.setUsesAuthentication(true);
+            EmbeddedChannel channel = new EmbeddedChannel();
+            ServerLoginPacketListenerImpl listener = loginListener(server, channel);
+            listener.handleHello(new ServerboundHelloPacket(name, offline));
+            check("forced UUID, offline player", finishLogin(server, listener, channel).equals(custom));
+            //?}
+        } finally {
+            EasyAuth.extendedConfig.forcedOfflineUuid = option;
+            server.setUsesAuthentication(authentication);
+            EasyAuth.DB.deleteUserData(name);
+            PlayersCache.put(name, null);
+        }
+        context.succeed();
+    }
+
+    private static ServerLoginPacketListenerImpl loginListener(MinecraftServer server, EmbeddedChannel channel) {
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        channel.pipeline().addLast(connection);
+        channel.pipeline().fireChannelActive();
+        //? if >= 1.20.5 {
+        return new ServerLoginPacketListenerImpl(server, connection, false);
+        //?} else {
+        /*return new ServerLoginPacketListenerImpl(server, connection);
+        *///?}
+    }
+
+    /**
+     * Logs in with a profile that passed the Mojang session check. Returns the UUID that the client gets.
+     */
+    private static UUID premiumLogin(MinecraftServer server, UUID uuid, String name) throws ReflectiveOperationException {
+        EmbeddedChannel channel = new EmbeddedChannel();
+        ServerLoginPacketListenerImpl listener = loginListener(server, channel);
+        GameProfile profile = new GameProfile(uuid, name);
+        Field state = ServerLoginPacketListenerImpl.class.getDeclaredField("state");
+        state.setAccessible(true);
+        //? if >=26.4 {
+        Method method = Arrays.stream(ServerLoginPacketListenerImpl.class.getDeclaredMethods()).filter(m -> m.getName().equals("applyConnectionEncryption")).findFirst().orElseThrow();
+        method.setAccessible(true);
+        method.invoke(listener, profile, null);
+        state.set(listener, ServerLoginPacketListenerImpl.State.VERIFYING);
+        //?} elif >= 1.20.2 {
+        /*Method method = ServerLoginPacketListenerImpl.class.getDeclaredMethod("startClientVerification", GameProfile.class);
+        method.setAccessible(true);
+        method.invoke(listener, profile);
+        *///?} else {
+        /*listener.gameProfile = profile;
+        state.set(listener, ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT);
+        *///?}
+        return finishLogin(server, listener, channel);
+    }
+
+    private static UUID finishLogin(MinecraftServer server, ServerLoginPacketListenerImpl listener, EmbeddedChannel channel) {
+        listener.tick();
+        //? if >=26.4 {
+        UUID serverUuid = StoneCutterUtils.getId(listener.resolvedUserProfile);
+        //?} elif >= 1.20.2 {
+        /*UUID serverUuid = StoneCutterUtils.getId(listener.authenticatedProfile);
+        *///?} else {
+        /*UUID serverUuid = StoneCutterUtils.getId(listener.gameProfile);
+        // On these versions, the login listener also adds the player to the world.
+        // On 1.19.4, that step fails after the login packet, because the test server has no profile cache.
+        var player = server.getPlayerList().getPlayer(serverUuid);
+        if (player != null) {
+            server.getPlayerList().remove(player);
+        }
+        *///?}
+        UUID clientUuid = channel.outboundMessages().stream()
+                //? if >= 1.21.2 {
+                .filter(ClientboundLoginFinishedPacket.class::isInstance)
+                .map(packet -> StoneCutterUtils.getId(((ClientboundLoginFinishedPacket) packet).gameProfile()))
+                //?} elif >= 1.20.5 {
+                /*.filter(ClientboundGameProfilePacket.class::isInstance)
+                .map(packet -> StoneCutterUtils.getId(((ClientboundGameProfilePacket) packet).gameProfile()))
+                *///?} else {
+                /*.filter(ClientboundGameProfilePacket.class::isInstance)
+                .map(packet -> StoneCutterUtils.getId(((ClientboundGameProfilePacket) packet).getGameProfile()))
+                *///?}
+                .findFirst().orElseThrow(() -> new IllegalStateException("No login packet: " + channel.outboundMessages()));
+        check("client has " + clientUuid + ", server has " + serverUuid, clientUuid.equals(serverUuid));
+        return clientUuid;
     }
 
     // The player constructor loads the advancements and the statistics, thus EasyAuth copies them at canPlayerLogin

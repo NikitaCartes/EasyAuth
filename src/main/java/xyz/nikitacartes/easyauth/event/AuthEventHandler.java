@@ -4,7 +4,6 @@ package xyz.nikitacartes.easyauth.event;
 /*import com.mojang.authlib.GameProfile;
 *///?}
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -23,7 +22,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.players.NameAndId;
 //?}
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -603,26 +601,6 @@ public class AuthEventHandler {
         }
 
         return InteractionResult.PASS;
-    }
-
-    public static void onPreLogin(ServerLoginPacketListenerImpl netHandler) {
-        //? if >=26.4 {
-        if (extendedConfig.forcedOfflineUuid && netHandler.resolvedUserProfile != null) {
-            netHandler.resolvedUserProfile = UUIDUtil.createOfflineProfile(netHandler.resolvedUserProfile.name());
-        }
-        //?} elif >= 1.20.2 {
-        /*if (extendedConfig.forcedOfflineUuid && netHandler.authenticatedProfile != null) {
-            //? if >= 1.21.9 {
-            netHandler.authenticatedProfile = UUIDUtil.createOfflineProfile(netHandler.authenticatedProfile.name());
-            //?} else {
-            /^netHandler.authenticatedProfile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(netHandler.authenticatedProfile.getName()), netHandler.authenticatedProfile.getName());
-            ^///?}
-        }
-        *///?} else {
-        /*if (extendedConfig.forcedOfflineUuid && netHandler.gameProfile != null) {
-            netHandler.gameProfile = netHandler.createFakeProfile(netHandler.gameProfile);
-        }
-        *///?}
     }
 
 }

@@ -1,7 +1,6 @@
 accessWidener	v1	named
 
 accessible class net/minecraft/server/network/ServerLoginPacketListenerImpl$State
-accessible method net/minecraft/server/network/ServerLoginPacketListenerImpl createFakeProfile (Lcom/mojang/authlib/GameProfile;)Lcom/mojang/authlib/GameProfile;
 accessible field net/minecraft/server/network/ServerLoginPacketListenerImpl gameProfile Lcom/mojang/authlib/GameProfile;
 accessible class net/minecraft/server/players/GameProfileCache$GameProfileInfo
 accessible field net/minecraft/server/level/ServerPlayer server Lnet/minecraft/server/MinecraftServer;

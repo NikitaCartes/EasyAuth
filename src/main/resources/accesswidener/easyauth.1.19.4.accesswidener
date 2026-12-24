@@ -1,7 +1,0 @@
-accessWidener	v1	named
-
-accessible class net/minecraft/server/network/ServerLoginPacketListenerImpl$State
-accessible field net/minecraft/server/network/ServerLoginPacketListenerImpl gameProfile Lcom/mojang/authlib/GameProfile;
-accessible class net/minecraft/server/players/GameProfileCache$GameProfileInfo
-accessible field net/minecraft/server/level/ServerPlayer server Lnet/minecraft/server/MinecraftServer;
-accessible field net/minecraft/server/network/ServerGamePacketListenerImpl awaitingTeleport I

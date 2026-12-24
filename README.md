@@ -27,22 +27,30 @@ See [wiki](https://github.com/NikitaCartes/EasyAuth/wiki) for more information.
 [My Whitelist mod](https://github.com/NikitaCartes/EasyWhitelist) that changes whitelist behaviour from uuid-based to name-based, allowing it to be used on offline servers.
 
 ### Supported versions
-- Fabric: Minecraft 1.19.4 - 26.3
-- NeoForge: Minecraft 1.21 - 26.3
+This branch supports only Minecraft 26.4 on Fabric.
+
+The [`stonecutter-backport`](https://github.com/NikitaCartes/EasyAuth/tree/stonecutter-backport) branch supports Fabric 1.19.4 - 26.4 and NeoForge 1.21 - 26.4.
 
 ### Dependencies
 This mod requires:
 - `Fabric API` [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api), [Modrinth](https://modrinth.com/mod/fabric-api)
 
 ### Build
-Build all supported versions at once:
+The build needs Java 25. The command also runs the game tests:
 ```bash
 ./gradlew build
 ```
+The mod is `build/libs/easyauth-mc26.4-<version>.jar`.
 
-If you want to add new feature, you can make pull request against `fabric-1.21.6` branch as it contains the latest changes from `stonecutter` branch:
+To start a test server:
 ```bash
-git checkout fabric-1.21.6
+./gradlew runServer
+```
+
+### Pull requests
+Make pull requests against the `fabric-26.4` branch. It contains the changes from the `stonecutter-backport` branch, but without the code for other Minecraft versions and NeoForge:
+```bash
+git checkout fabric-26.4
 ./gradlew build
 ```
 ### Languages

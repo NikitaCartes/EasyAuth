@@ -1,4 +1,3 @@
-//? if >= 1.21.9 {
 package xyz.nikitacartes.easyauth.mixin;
 
 import net.minecraft.server.MinecraftServer;
@@ -56,4 +55,3 @@ public abstract class PrepareSpawnTaskMixin implements PrepareSpawnTaskInterface
         return this.server;
     }
 }
-//?}

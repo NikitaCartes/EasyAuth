@@ -1,4 +1,3 @@
-//? if >= 1.21.9 {
 package xyz.nikitacartes.easyauth.mixin;
 
 import com.google.common.net.InetAddresses;
@@ -114,4 +113,3 @@ public abstract class ServerConfigurationPacketListenerImplMixin extends ServerC
         return true;
     }
 }
-//?}

@@ -7,6 +7,5 @@
   "minVersion": "0.8",
   "injectors": {
     "defaultRequire": 1
-  },
-  "refmap": "${refmap}"
+  }
 }

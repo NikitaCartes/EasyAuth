@@ -1,7 +1,5 @@
 package xyz.nikitacartes.easyauth;
 
-import com.mojang.brigadier.tree.CommandNode;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,11 +11,9 @@ import xyz.nikitacartes.easyauth.integrations.LuckPermsIntegration;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -142,9 +138,6 @@ public class EasyAuth {
     public static void reloadConfigs(MinecraftServer server) {
         DB.close();
 
-        boolean regAlias = extendedConfig.aliases.register;
-        boolean loginAlias = extendedConfig.aliases.login;
-
         EasyAuth.loadConfigs();
 
         try {
@@ -154,38 +147,7 @@ public class EasyAuth {
         }
 
         Commands serverCommandManager = server.getCommands();
-        // the live tree cannot be pruned in 26.4+
-        //? if <26.4 {
-        /*try {
-            Field literalsField = CommandNode.class.getDeclaredField("literals");
-            literalsField.setAccessible(true);
-
-            // noinspection unchecked
-            Map<String, ?> literals = (Map<String, ?>) literalsField.get(serverCommandManager.getDispatcher().getRoot());
-            literals.remove("register");
-            literals.remove("login");
-            if (regAlias) {
-                literals.remove("reg");
-            }
-            if (loginAlias) {
-                literals.remove("l");
-            }
-
-            CommandNode<CommandSourceStack> rootNode = serverCommandManager.getDispatcher().getRoot();
-
-            rootNode.getChildren().removeIf(node ->
-                    node.getName().equals("register") ||
-                    node.getName().equals("login") ||
-                    (regAlias && node.getName().equals("reg")) ||
-                    (loginAlias && node.getName().equals("l")));
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            LogError("Error while reloading commands: ", e);
-            return;
-        }
-
-        RegisterCommand.registerCommand(serverCommandManager.getDispatcher());
-        LoginCommand.registerCommand(serverCommandManager.getDispatcher());
-        *///?}
+        // The live command tree cannot be pruned
 
         if (server.getPlayerList() == null) {
             return;

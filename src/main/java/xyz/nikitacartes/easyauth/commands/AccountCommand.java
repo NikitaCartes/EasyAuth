@@ -12,17 +12,10 @@ import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 
 import java.io.IOException;
 
-//? if >=26.4 {
 import static net.minecraft.commands.arguments.BooleanArgument.bool;
 import static net.minecraft.commands.arguments.BooleanArgument.getBool;
 import static net.minecraft.commands.arguments.StringArgument.getString;
 import static net.minecraft.commands.arguments.StringArgument.string;
-//?} else {
-/*import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
-import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
-import static com.mojang.brigadier.arguments.StringArgumentType.getString;
-import static com.mojang.brigadier.arguments.StringArgumentType.string;
-*///?}
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static xyz.nikitacartes.easyauth.EasyAuth.*;

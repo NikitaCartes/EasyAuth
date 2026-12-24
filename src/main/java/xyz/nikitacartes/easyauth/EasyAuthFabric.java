@@ -1,6 +1,5 @@
 package xyz.nikitacartes.easyauth;
 
-//? if fabric {
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -55,4 +54,3 @@ public class EasyAuthFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(EasyAuth::onStopServer);
     }
 }
-//?}

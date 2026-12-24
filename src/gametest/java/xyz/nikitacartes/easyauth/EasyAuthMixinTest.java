@@ -1,26 +1,14 @@
 package xyz.nikitacartes.easyauth;
 
-//? if >= 1.21.5 {
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-//?} else {
-/*import net.minecraft.gametest.framework.GameTest;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-*///?}
 import net.minecraft.gametest.framework.GameTestHelper;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
-//? if >= 1.21.2 {
 import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
-//?} else {
-/*import net.minecraft.network.protocol.login.ClientboundGameProfilePacket;
-*///?}
-//? if >= 1.20.2 {
 import net.minecraft.network.protocol.login.ServerboundHelloPacket;
-//?}
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
-//? if >= 1.21.9 {
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +20,6 @@ import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.interfaces.PlayerAuth;
 import xyz.nikitacartes.easyauth.utils.AuthHelper;
 import java.net.InetSocketAddress;
-//?}
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -46,34 +33,24 @@ import xyz.nikitacartes.easyauth.utils.StoneCutterUtils;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
-//? if >= 1.20.2 {
 import java.lang.reflect.Method;
-//?}
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-//? if >=26.4 {
 import java.util.Arrays;
-//?}
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
-//? if >= 1.21.5 {
 public class EasyAuthMixinTest {
-@GameTest
-//?} else {
-/*public class EasyAuthMixinTest implements FabricGameTest {
-@GameTest(template = EMPTY_STRUCTURE)
-*///?}
+    @GameTest
     public void test(GameTestHelper context) {
         MixinEnvironment.getCurrentEnvironment().audit();
         context.succeed();
     }
 
-    //? if >= 1.21.9 {
     // #292: the client of a dead player shows the death screen only after it gets the health
     @GameTest
     public void deadPlayerJoinSendsHealth(GameTestHelper context) {
@@ -244,13 +221,8 @@ public class EasyAuthMixinTest {
         ((PlayerAuth) player).easyAuth$setIpAddress(ip);
         return player;
     }
-    //?}
 
-    //? if >= 1.21.5 {
     @GameTest
-    //?} else {
-    /*@GameTest(template = EMPTY_STRUCTURE)
-    *///?}
     public void premiumNicknameDecisions(GameTestHelper context) {
         String name = "Steve";
         UUID offline = UUIDUtil.createOfflinePlayerUUID(name);
@@ -339,11 +311,7 @@ public class EasyAuthMixinTest {
     }
 
     // #294: the UUID in the login packet must be the UUID that the server uses
-    //? if >= 1.21.5 {
     @GameTest
-    //?} else {
-    /*@GameTest(template = EMPTY_STRUCTURE)
-    *///?}
     public void forcedOfflineUuidReachesClient(GameTestHelper context) throws ReflectiveOperationException {
         MinecraftServer server = context.getLevel().getServer();
         String name = "ForcedOffline";
@@ -364,13 +332,11 @@ public class EasyAuthMixinTest {
             row.update();
             PlayersCache.put(name, row);
             check("forced UUID, premium player", premiumLogin(server, premium, name).equals(custom));
-            //? if >= 1.20.2 {
             server.setUsesAuthentication(true);
             EmbeddedChannel channel = new EmbeddedChannel();
             ServerLoginPacketListenerImpl listener = loginListener(server, channel);
             listener.handleHello(new ServerboundHelloPacket(name, offline));
             check("forced UUID, offline player", finishLogin(server, listener, channel).equals(custom));
-            //?}
         } finally {
             EasyAuth.extendedConfig.forcedOfflineUuid = option;
             server.setUsesAuthentication(authentication);
@@ -384,11 +350,7 @@ public class EasyAuthMixinTest {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         channel.pipeline().addLast(connection);
         channel.pipeline().fireChannelActive();
-        //? if >= 1.20.5 {
         return new ServerLoginPacketListenerImpl(server, connection, false);
-        //?} else {
-        /*return new ServerLoginPacketListenerImpl(server, connection);
-        *///?}
     }
 
     /**
@@ -400,59 +362,26 @@ public class EasyAuthMixinTest {
         GameProfile profile = new GameProfile(uuid, name);
         Field state = ServerLoginPacketListenerImpl.class.getDeclaredField("state");
         state.setAccessible(true);
-        //? if >=26.4 {
         Method method = Arrays.stream(ServerLoginPacketListenerImpl.class.getDeclaredMethods()).filter(m -> m.getName().equals("applyConnectionEncryption")).findFirst().orElseThrow();
         method.setAccessible(true);
         method.invoke(listener, profile, null);
         state.set(listener, ServerLoginPacketListenerImpl.State.VERIFYING);
-        //?} elif >= 1.20.2 {
-        /*Method method = ServerLoginPacketListenerImpl.class.getDeclaredMethod("startClientVerification", GameProfile.class);
-        method.setAccessible(true);
-        method.invoke(listener, profile);
-        *///?} else {
-        /*listener.gameProfile = profile;
-        state.set(listener, ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT);
-        *///?}
         return finishLogin(server, listener, channel);
     }
 
     private static UUID finishLogin(MinecraftServer server, ServerLoginPacketListenerImpl listener, EmbeddedChannel channel) {
         listener.tick();
-        //? if >=26.4 {
         UUID serverUuid = StoneCutterUtils.getId(listener.resolvedUserProfile);
-        //?} elif >= 1.20.2 {
-        /*UUID serverUuid = StoneCutterUtils.getId(listener.authenticatedProfile);
-        *///?} else {
-        /*UUID serverUuid = StoneCutterUtils.getId(listener.gameProfile);
-        // On these versions, the login listener also adds the player to the world.
-        // On 1.19.4, that step fails after the login packet, because the test server has no profile cache.
-        var player = server.getPlayerList().getPlayer(serverUuid);
-        if (player != null) {
-            server.getPlayerList().remove(player);
-        }
-        *///?}
         UUID clientUuid = channel.outboundMessages().stream()
-                //? if >= 1.21.2 {
                 .filter(ClientboundLoginFinishedPacket.class::isInstance)
                 .map(packet -> StoneCutterUtils.getId(((ClientboundLoginFinishedPacket) packet).gameProfile()))
-                //?} elif >= 1.20.5 {
-                /*.filter(ClientboundGameProfilePacket.class::isInstance)
-                .map(packet -> StoneCutterUtils.getId(((ClientboundGameProfilePacket) packet).gameProfile()))
-                *///?} else {
-                /*.filter(ClientboundGameProfilePacket.class::isInstance)
-                .map(packet -> StoneCutterUtils.getId(((ClientboundGameProfilePacket) packet).getGameProfile()))
-                *///?}
                 .findFirst().orElseThrow(() -> new IllegalStateException("No login packet: " + channel.outboundMessages()));
         check("client has " + clientUuid + ", server has " + serverUuid, clientUuid.equals(serverUuid));
         return clientUuid;
     }
 
     // The player constructor loads the advancements and the statistics, thus EasyAuth copies them at canPlayerLogin
-    //? if >= 1.21.5 {
     @GameTest
-    //?} else {
-    /*@GameTest(template = EMPTY_STRUCTURE)
-    *///?}
     public void premiumPlayerGetsOfflineFiles(GameTestHelper context) throws IOException {
         MinecraftServer server = context.getLevel().getServer();
         String name = "CopyFiles";
@@ -498,11 +427,7 @@ public class EasyAuthMixinTest {
     }
 
     // /migrate must not lose the files of the player or the files that the new nickname already has
-    //? if >= 1.21.5 {
     @GameTest
-    //?} else {
-    /*@GameTest(template = EMPTY_STRUCTURE)
-    *///?}
     public void migrateKeepsAllFiles(GameTestHelper context) throws IOException {
         Path dir = Files.createTempDirectory("easyauth-migrate");
         Path oldData = dir.resolve("old.dat");

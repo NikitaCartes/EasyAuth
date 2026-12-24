@@ -12,11 +12,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-//? if >= 1.21.11 {
 import net.minecraft.resources.Identifier;
-//?} else {
-/*import net.minecraft.resources.ResourceLocation;
-*///?}
 import net.minecraft.server.level.ServerPlayer;
 import xyz.nikitacartes.easyauth.config.deprecated.AuthConfig;
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
@@ -31,15 +27,9 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-//? if >=26.4 {
 import static net.minecraft.commands.arguments.BooleanArgument.bool;
 import static net.minecraft.commands.arguments.BooleanArgument.getBool;
 import static net.minecraft.commands.arguments.StringArgument.*;
-//?} else {
-/*import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
-import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
-import static com.mojang.brigadier.arguments.StringArgumentType.*;
-*///?}
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 import static xyz.nikitacartes.easyauth.EasyAuth.*;
@@ -80,11 +70,7 @@ public class AuthCommand {
                         .requires(AuthPermissions.require("easyauth.commands.auth.setSpawn", 3))
                         .executes(ctx -> setSpawn(
                                 ctx.getSource(),
-                                //? if >= 1.21.11 {
                                 StoneCutterUtils.getWorld(ctx.getSource().getEntityOrException()).dimension().identifier(),
-                                //?} else {
-                                /*StoneCutterUtils.getWorld(ctx.getSource().getEntityOrException()).dimension().location(),
-                                *///?}
                                 ctx.getSource().getEntityOrException().getX(),
                                 ctx.getSource().getEntityOrException().getY(),
                                 ctx.getSource().getEntityOrException().getZ(),
@@ -95,11 +81,7 @@ public class AuthCommand {
                                 .then(argument("position", BlockPosArgument.blockPos())
                                         .executes(ctx -> setSpawn(
                                                         ctx.getSource(),
-                                                        //? if >= 1.21.11 {
                                                         DimensionArgument.getDimension(ctx, "dimension").dimension().identifier(),
-                                                        //?} else {
-                                                        /*DimensionArgument.getDimension(ctx, "dimension").dimension().location(),
-                                                        *///?}
                                                         BlockPosArgument.getLoadedBlockPos(ctx, "position").getX(),
                                                         // +1 to not spawn player in ground
                                                         BlockPosArgument.getLoadedBlockPos(ctx, "position").getY(),
@@ -111,22 +93,13 @@ public class AuthCommand {
                                     .then(argument("angle", RotationArgument.rotation())
                                                 .executes(ctx -> setSpawn(
                                                                 ctx.getSource(),
-                                                                //? if >= 1.21.11 {
                                                                 DimensionArgument.getDimension(ctx, "dimension").dimension().identifier(),
-                                                                //?} else {
-                                                                /*DimensionArgument.getDimension(ctx, "dimension").dimension().location(),
-                                                                *///?}
                                                                  BlockPosArgument.getLoadedBlockPos(ctx, "position").getX(),
                                                                 // +1 to not spawn player in ground
                                                                 BlockPosArgument.getLoadedBlockPos(ctx, "position").getY(),
                                                                 BlockPosArgument.getLoadedBlockPos(ctx, "position").getZ(),
-                                                                //? if >= 1.21.2 {
                                                                 RotationArgument.getRotation(ctx, "angle").getRotation(ctx.getSource()).y,
                                                                 RotationArgument.getRotation(ctx, "angle").getRotation(ctx.getSource()).x
-                                                                //?} else {
-                                                                /*RotationArgument.getRotation(ctx, "angle").getRotation(ctx.getSource()).y,
-                                                                RotationArgument.getRotation(ctx, "angle").getRotation(ctx.getSource()).x
-                                                                *///?}
                                                         )
                                                 )
                                         )
@@ -282,11 +255,7 @@ public class AuthCommand {
      * @param pitch  player pitch (x rotation)
      * @return 0
      */
-    //? if >= 1.21.11 {
     private static int setSpawn(CommandSourceStack source, Identifier world, double x, double y, double z, float yaw, float pitch) {
-    //?} else {
-    /*private static int setSpawn(CommandSourceStack source, ResourceLocation world, double x, double y, double z, float yaw, float pitch) {
-    *///?}
         // Setting config values and saving
         // Different thread to avoid lag spikes
         THREADPOOL.submit(() -> {
@@ -406,11 +375,7 @@ public class AuthCommand {
                     }
                     i.getAndIncrement();
                     message.append(Component.translatable(username)
-                            //? if >= 1.21.5 {
                             .setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard(username)))
-                            //?} else {
-                            /*.setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, username)))
-                            *///?}
                             .withStyle(ChatFormatting.YELLOW))
                             .append(", ");
                 });
@@ -609,11 +574,7 @@ public class AuthCommand {
             // Offline UUID
             message.append(Component.literal("  Offline UUID: ").withStyle(ChatFormatting.GRAY));
             message.append(Component.literal(offlineUuid.toString()).withStyle(ChatFormatting.WHITE)
-                    //? if >= 1.21.5 {
                     .setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard(offlineUuid.toString())))
-                    //?} else {
-                    /*.setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, offlineUuid.toString())))
-                    *///?}
             );
             message.append(Component.literal("\n"));
             
@@ -621,11 +582,7 @@ public class AuthCommand {
             message.append(Component.literal("  Forced UUID: ").withStyle(ChatFormatting.GRAY));
             if (entry != null && entry.forcedUuid != null && !entry.forcedUuid.isEmpty()) {
                 message.append(Component.literal(entry.forcedUuid).withStyle(ChatFormatting.GREEN)
-                        //? if >= 1.21.5 {
                         .setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard(entry.forcedUuid)))
-                        //?} else {
-                        /*.setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, entry.forcedUuid)))
-                        *///?}
                 );
             } else {
                 message.append(Component.literal("(none)").withStyle(ChatFormatting.DARK_GRAY));
@@ -638,11 +595,7 @@ public class AuthCommand {
             if (player != null) {
                 String currentUuid = player.getStringUUID();
                 message.append(Component.literal(currentUuid).withStyle(ChatFormatting.AQUA)
-                        //? if >= 1.21.5 {
                         .setStyle(Style.EMPTY.withClickEvent(new ClickEvent.CopyToClipboard(currentUuid)))
-                        //?} else {
-                        /*.setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, currentUuid)))
-                        *///?}
                 );
             } else {
                 message.append(Component.literal("(player offline)").withStyle(ChatFormatting.DARK_GRAY));

@@ -1,10 +1,7 @@
 package xyz.nikitacartes.easyauth.interfaces;
 
-//? if >= 1.21.6 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-//?}
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -25,11 +22,7 @@ public interface PlayerAuth extends TakeoverHolder {
 
     void easyAuth$restoreTrueLocation();
 
-    //? if >= 1.21.6 {
     void easyAuth$writeTrueLocation(ValueOutput output);
-    //?} else {
-    /*void easyAuth$writeTrueLocation(CompoundTag tag);
-    *///?}
 
     /**
      * Sets the authentication status of the player.
@@ -96,13 +89,8 @@ public interface PlayerAuth extends TakeoverHolder {
     void easyAuth$setIpAddress(String ipAddress);
     LastLocation easyAuth$getLastLocation();
     void easyAuth$setLastLocation(LastLocation lastLocation);
-    //? if >= 1.21.6 {
     ValueInput easyAuth$getRootVehicle();
     void easyAuth$setRootVehicle(ValueInput rootVehicle);
-    //?} else {
-    /*CompoundTag easyAuth$getRootVehicle();
-    void easyAuth$setRootVehicle(CompoundTag rootVehicle);
-    *///?}
     UUID easyAuth$getRidingEntityUUID();
     void easyAuth$setRidingEntityUUID(UUID ridingEntityUUID);
     boolean easyAuth$wasDead();

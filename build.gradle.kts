@@ -1,8 +1,8 @@
 plugins {
     id("java")
     id("java-library")
-    kotlin("jvm") version "2.2.10"
-    id("fabric-loom") version "1.19-SNAPSHOT"
+    kotlin("jvm") version "2.4.0"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
     id("com.google.devtools.ksp") version "2.3.9"
     id("dev.kikugie.fletching-table.fabric") version "0.1.0-alpha.22"
     id("com.gradleup.shadow") version "9.4.2"
@@ -18,21 +18,9 @@ repositories {
     maven(url = "https://oss.sonatype.org/content/repositories/snapshots")
     maven(url = "https://repo.opencollab.dev/main")
     maven(url = "https://api.modrinth.com/maven")
-    //mavenLocal()
 }
 
 base.archivesName = "${property("mod_id")}-mc${property("minecraft_version")}"
-
-val awFile = when {
-    stonecutter.eval(stonecutter.current.version, ">=1.21.11") -> "easyauth.1.21.11.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.21.9") -> "easyauth.1.21.9.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.21.6") -> "easyauth.1.21.6.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.21.5") -> "easyauth.1.21.5.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.20.3") -> "easyauth.1.20.3.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.20.2") -> "easyauth.1.20.2.accesswidener"
-    stonecutter.eval(stonecutter.current.version, ">=1.19.4") -> "easyauth.1.19.4.accesswidener"
-    else -> throw GradleException("Access widener is missing for Minecraft ${stonecutter.current.version})")
-}
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25
@@ -41,7 +29,7 @@ java {
 
 loom {
     splitEnvironmentSourceSets()
-    accessWidenerPath = rootProject.file("src/main/resources/accesswidener/$awFile")
+    accessWidenerPath = file("src/main/resources/easyauth.accesswidener")
     mods {
         create("easyauth") {
             sourceSet(sourceSets["main"])
@@ -50,12 +38,12 @@ loom {
     }
 
     decompilerOptions.named("vineflower") {
-        options.put("mark-corresponding-synthetics", "1") // Adds names to lambdas - useful for mixins
+        options.put("mark-corresponding-synthetics", "1")
     }
 
     runConfigs.all {
-        ideConfigGenerated(true) // Run configurations are not created for subprojects by default
-        runDir = "run" // Use a separate run directory for all configurations
+        ideConfigGenerated(true)
+        runDir = "run"
     }
 }
 
@@ -65,10 +53,6 @@ fabricApi.configureTests {
     eula = true
     enableClientGameTests = false
     enableGameTests = true
-}
-
-tasks.named("runGameTest") {
-    usesService(semaphore)
 }
 
 dependencies {
@@ -82,24 +66,22 @@ dependencies {
         shadow(name)
     }
 
-    // Fabric
+    // Minecraft is not obfuscated: no mappings() and no remapping
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
-    mappings(loom.officialMojangMappings())
 
-    modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_version")}")
+    implementation("net.fabricmc:fabric-loader:${property("loader_version")}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_version")}")
 
     // Translations
     include("xyz.nucleoid:server-translations-api:${property("server_translations_version")}")
-    modImplementation("xyz.nucleoid:server-translations-api:${property("server_translations_version")}")
+    implementation("xyz.nucleoid:server-translations-api:${property("server_translations_version")}")
 
-    // Permissions
-    modImplementation("me.lucko:fabric-permissions-api:${property("fabric_permissions_version")}")
+    // Permissions (fabric-permission-api-v1 is a part of fabric-api)
     compileOnly("net.luckperms:api:${property("luckperms_version")}")
 
     // Mods
-    modCompileOnly("org.geysermc.floodgate:api:${property("floodgate_api_version")}")
-    modCompileOnly("maven.modrinth:vanish:${property("vanish_version")}")
+    compileOnly("org.geysermc.floodgate:api:${property("floodgate_api_version")}")
+    compileOnly("maven.modrinth:vanish:${property("vanish_version")}")
 
     // Password hashing
     implementAndInclude("de.mkammerer:argon2-jvm:${property("argon2_version")}")
@@ -126,6 +108,7 @@ dependencies {
 }
 
 tasks.shadowJar {
+    archiveClassifier.set("dev-shadow")
     relocate("org.spongepowered.configurate", "xyz.nikitacartes.shadow.configurate")
     relocate("com.typesafe.config", "xyz.nikitacartes.shadow.config")
     relocate("io.leangen.geantyref", "xyz.nikitacartes.shadow.geantyref")
@@ -135,12 +118,18 @@ tasks.shadowJar {
 
     configurations = listOf(project.configurations.shadow.get())
     from(sourceSets.main.get().output)
-    from(rootProject.file("LICENSE"))
 }
 
-tasks.remapJar {
+// No remapJar on deobfuscated loom; merge the shadow output into `jar`.
+tasks.jar {
+    from(rootProject.file("LICENSE"))
     dependsOn(tasks.shadowJar)
-    inputFile.set(tasks.shadowJar.get().archiveFile)
+    from(zipTree(tasks.shadowJar.get().archiveFile)) {
+        exclude("META-INF/MANIFEST.MF", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+    }
+    val sourceSetDirs = sourceSets.flatMap { it.output.files }.map { it.toPath() }
+    exclude { element -> sourceSetDirs.any { element.file.toPath().startsWith(it) } }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 tasks.withType<ProcessResources>().configureEach {
@@ -148,21 +137,13 @@ tasks.withType<ProcessResources>().configureEach {
 }
 
 tasks.processResources {
-    exclude("META-INF/neoforge.mods.toml")
     filesMatching("fabric.mod.json") {
         expand(
             mapOf(
                 "version" to dynamicVersion,
-                "supported_minecraft_version" to project.property("supported_minecraft_version"),
-                "accessWidener" to awFile
+                "supported_minecraft_version" to project.property("supported_minecraft_version")
             )
         )
-    }
-
-    filesMatching("easyauth.mixins.json") {
-        filter {
-            it.replace("\${refmap}", "${base.archivesName.get()}-refmap.json")
-        }
     }
 }
 
@@ -180,13 +161,6 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
-tasks.register<Copy>("collectJars") {
-    group = "build"
-    from(tasks.remapJar.map { it.archiveFile })
-    into(rootProject.layout.buildDirectory.file("libs"))
-    dependsOn("build")
-}
-
 java {
     withSourcesJar()
 }
@@ -194,15 +168,14 @@ java {
 publishMods {
     val modrinthToken = System.getenv("MODRINTH_TOKEN") ?: ""
     val curseforgeToken = System.getenv("CURSEFORGE_TOKEN") ?: ""
-    val githubToken = System.getenv("GITHUB_TOKEN") ?: ""
 
-    file = tasks.remapJar.get().archiveFile
-    dryRun = modrinthToken.isEmpty() || curseforgeToken.isEmpty() || githubToken.isEmpty()
+    file = tasks.jar.get().archiveFile
+    dryRun = modrinthToken.isEmpty() || curseforgeToken.isEmpty()
 
     displayName = "${property("display_name")} $dynamicVersion"
     version = dynamicVersion
 
-    changelog = file("../../RELEASE_NOTE.md").readText()
+    changelog = file("RELEASE_NOTE.md").readText()
     type = STABLE
     modLoaders.add("fabric")
 
@@ -211,7 +184,6 @@ publishMods {
     modrinth {
         projectId = "aZj58GfX"
         accessToken = modrinthToken
-
         minecraftVersionList(targets)
         requires("fabric-api")
         optional("luckperms")
@@ -221,7 +193,6 @@ publishMods {
     curseforge {
         projectId = "503866"
         accessToken = curseforgeToken
-
         minecraftVersionList(targets)
         requires("fabric-api")
         embeds("server-translation-api")
@@ -231,23 +202,11 @@ publishMods {
         server.set(true)
         client.set(false)
     }
-
-    // Uploads this node's jar into the single release created by the root publishGithub task.
-    github {
-        accessToken = githubToken
-        parent(rootProject.tasks.named("publishGithub"))
-    }
 }
 
 fletchingTable {
-    mixins.create("main") { // Name should match an existing source set
-        // Default matches the default value in the annotation
+    mixins.create("main") {
         mixin("default", "easyauth.mixins.json")
     }
 }
 
-private abstract class ServerRunSemaphore : BuildService<BuildServiceParameters.None>
-
-private val semaphore = gradle.sharedServices.registerIfAbsent("semaphore", ServerRunSemaphore::class.java) {
-    maxParallelUsages.set(1)
-}

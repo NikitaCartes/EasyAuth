@@ -1,12 +1,7 @@
 package xyz.nikitacartes.easyauth.config;
 
-//? if >= 1.21.9 {
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.CachedUserNameToIdResolver;
-//?} else {
-/*import com.mojang.authlib.GameProfile;
-import net.minecraft.server.players.GameProfileCache;
-*///?}
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
@@ -158,21 +153,11 @@ public class ConfigMigration {
             LogError("onInitialize error: ", e);
         }
 
-        //? if >= 1.21.9 {
         CachedUserNameToIdResolver userCache = new CachedUserNameToIdResolver(null, new File(gameDirectory + "/usercache.json"));
-        //?} else {
-        /*GameProfileCache userCache = new GameProfileCache(null, new File(gameDirectory + "/usercache.json"));
-        *///?}
         HashMap<String, String> uuids = new HashMap<>();
-        //? if >= 1.21.9 {
         for (CachedUserNameToIdResolver.GameProfileInfo entry : userCache.load()) {
             NameAndId playerConfigEntry = entry.nameAndId();
             uuids.put(playerConfigEntry.name(), playerConfigEntry.id().toString());
-        //?} else {
-        /*for (GameProfileCache.GameProfileInfo entry : userCache.load()) {
-            GameProfile profile = entry.getProfile();
-            uuids.put(profile.getName(), profile.getId().toString());
-        *///?}
         }
         db.migrateFromV1(uuids);
 

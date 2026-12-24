@@ -1,4 +1,3 @@
-//? if >= 1.21.9 {
 package xyz.nikitacartes.easyauth.interfaces;
 
 import net.minecraft.server.MinecraftServer;
@@ -20,4 +19,3 @@ public interface PrepareSpawnTaskInterface {
 
     MinecraftServer easyAuth$getServer();
 }
-//?}

@@ -20,7 +20,7 @@
       "xyz.nikitacartes.easyauth.EasyAuthFabric"
     ]
   },
-  "accessWidener": "accesswidener/${accessWidener}",
+  "accessWidener": "easyauth.accesswidener",
   "mixins": [
     "easyauth.mixins.json"
   ],
@@ -31,7 +31,6 @@
   },
   "suggests": {
     "luckperms": "*",
-    "fabric-permissions-api-v0": "*",
     "melius-vanish": "*",
     "skinrestorer": "*",
     "nochatreports": "*"

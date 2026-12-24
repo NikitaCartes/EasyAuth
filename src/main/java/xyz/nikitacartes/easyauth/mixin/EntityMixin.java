@@ -13,11 +13,7 @@ public class EntityMixin {
         return original;
     }
 
-    //? if >= 1.21.2 {
     @ModifyReturnValue(method = "isInvulnerableToBase(Lnet/minecraft/world/damagesource/DamageSource;)Z", at = @At("RETURN"))
-    //?} else {
-    /*@ModifyReturnValue(method = "isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z", at = @At("RETURN"))
-    *///?}
     public boolean easyAuth$isInvulnerable(boolean original, DamageSource source) {
         return original;
     }

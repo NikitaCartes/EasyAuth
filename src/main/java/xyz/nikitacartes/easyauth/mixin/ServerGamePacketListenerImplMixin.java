@@ -2,11 +2,7 @@ package xyz.nikitacartes.easyauth.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//? if >= 1.21 {
 import net.minecraft.network.DisconnectionDetails;
-//?} else {
-/*import net.minecraft.network.chat.Component;
-*///?}
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -36,13 +32,7 @@ public abstract class ServerGamePacketListenerImplMixin {
             method = "handleChat(Lnet/minecraft/network/protocol/game/ServerboundChatPacket;)V",
             at = @At(
                     value = "INVOKE",
-                    //? if >= 1.20.5 {
                     target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;unpackAndApplyLastSeen(Lnet/minecraft/network/chat/LastSeenMessages$Update;)Ljava/util/Optional;",
-                    //?} else if >= 1.20.3 {
-                    /*target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;tryHandleChat(Lnet/minecraft/network/chat/LastSeenMessages$Update;)Ljava/util/Optional;",
-                    *///?} else {
-                    /*target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;tryHandleChat(Ljava/lang/String;Ljava/time/Instant;Lnet/minecraft/network/chat/LastSeenMessages$Update;)Ljava/util/Optional;",
-                    *///?}
                     shift = At.Shift.BEFORE
             ),
             cancellable = true
@@ -108,22 +98,15 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
     }
 
-    //? if >= 1.20.2 {
     @WrapMethod(method = "handleChatSessionUpdate(Lnet/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket;)V")
     private void onPlayerSessionWrap(ServerboundChatSessionUpdatePacket packet, Operation<Void> original) {
         if (!extendedConfig.forcedOfflineUuid || !((PlayerAuth) this.player).easyAuth$isUsingMojangAccount()) {
             original.call(packet);
         }
     }
-    //?}
 
-    //? if >= 1.21 {
     @Inject(method = "onDisconnect(Lnet/minecraft/network/DisconnectionDetails;)V", at = @At("TAIL"))
     private void onPlayerDisconnectUnVanish(DisconnectionDetails details, CallbackInfo ci) {
-    //?} else {
-    /*@Inject(method = "onDisconnect(Lnet/minecraft/network/chat/Component;)V", at = @At("TAIL"))
-    private void onPlayerDisconnectUnVanish(Component reason, CallbackInfo ci) {
-    *///?}
         // The server saved the player before TAIL, thus the files of /migrate can move now
         MigrationService.movePendingData(this.player);
         PlayerAuth playerAuth = (PlayerAuth) this.player;

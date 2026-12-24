@@ -265,17 +265,6 @@ public class LangConfigV1 extends ConfigTemplate {
         }
 
         private MutableComponent getTranslation(Object... args) {
-            //? if neoforge {
-            /*// No server-translations-api on NeoForge; always use the fallback language.
-            if (!fallback.isEmpty()) {
-                return translatableWithFallback(key, fallback, args);
-            }
-            String text = translations.get(key);
-            if (text == null || text.isEmpty()) {
-                text = key;
-            }
-            return translatableWithFallback(key, text, args);
-            *///?} else {
             if (langConfig.enableServerSideTranslation && serverSide) {
                 return translatable(key, args);
             } if (!fallback.isEmpty()) {
@@ -287,7 +276,6 @@ public class LangConfigV1 extends ConfigTemplate {
                 }
                 return translatableWithFallback(key, text, args);
             }
-            //?}
         }
     }
 

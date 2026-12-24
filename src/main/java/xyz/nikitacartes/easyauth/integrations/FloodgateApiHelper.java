@@ -1,15 +1,11 @@
 package xyz.nikitacartes.easyauth.integrations;
 
 import net.minecraft.world.entity.player.Player;
-//? if fabric {
 import org.geysermc.floodgate.api.FloodgateApi;
-//?}
 
 import java.util.UUID;
 
-//? if fabric {
 import static xyz.nikitacartes.easyauth.EasyAuth.technicalConfig;
-//?}
 
 public class FloodgateApiHelper{
     /**
@@ -31,13 +27,8 @@ public class FloodgateApiHelper{
      */
 
     public static boolean isFloodgatePlayer(UUID uuid) {
-        //? if neoforge {
-        /*// No Floodgate port on NeoForge; always false.
-        return false;
-        *///?} else {
         if (!technicalConfig.floodgateLoaded) return false;
         FloodgateApi floodgateApi = FloodgateApi.getInstance();
         return floodgateApi.isFloodgatePlayer(uuid);
-        //?}
     }
 }

@@ -29,16 +29,8 @@ import static xyz.nikitacartes.easyauth.utils.EasyLogger.*;
 
 @Mixin(ServerLoginPacketListenerImpl.class)
 public abstract class ServerLoginPacketListenerImplMixin {
-    //? if >=26.4 {
     @Shadow
     public GameProfile resolvedUserProfile;
-    //?} elif >= 1.20.2 {
-    /*@Shadow
-    public GameProfile authenticatedProfile;
-    *///?} else {
-    /*@Shadow
-    public GameProfile gameProfile;
-    *///?}
 
     @Shadow
     private ServerLoginPacketListenerImpl.State state;
@@ -69,13 +61,7 @@ public abstract class ServerLoginPacketListenerImplMixin {
             method = "handleHello(Lnet/minecraft/network/protocol/login/ServerboundHelloPacket;)V",
             at = @At(
                     value = "INVOKE",
-                    //? if >= 1.20.2 {
                     target = "Lnet/minecraft/server/MinecraftServer;usesAuthentication()Z"
-                    //?} else {
-                    /*target = "Lcom/mojang/authlib/GameProfile;<init>(Ljava/util/UUID;Ljava/lang/String;)V",
-                    shift = At.Shift.AFTER,
-                    remap = false
-                    *///?}
             ),
             cancellable = true
     )
@@ -99,11 +85,7 @@ public abstract class ServerLoginPacketListenerImplMixin {
             playerData = PlayersCache.loadOrRegister(username);
         }
 
-        //? if >= 1.20.2 {
         UUID sentUuid = packet.profileId();
-        //?} else {
-        /*UUID sentUuid = packet.profileId().orElse(null);
-        *///?}
         MigrationService.Decision decision = MigrationService.decide(MigrationService.mode(), MigrationService.takeoversEnabled(), playerData, username, sentUuid, () -> getUuid(username));
         LogDebug("Player " + username + " logs in as " + decision.login());
 
@@ -148,37 +130,19 @@ public abstract class ServerLoginPacketListenerImplMixin {
             return;
         }
         offlineProfileAfterAuthentication = false;
-        //? if >=26.4 {
         GameProfile premiumProfile = this.resolvedUserProfile;
-        //?} elif >= 1.20.2 {
-        /*GameProfile premiumProfile = this.authenticatedProfile;
-        *///?} else {
-        /*GameProfile premiumProfile = this.gameProfile;
-        *///?}
         String username = StoneCutterUtils.getName(premiumProfile);
         ((TakeoverHolder) connection).easyAuth$setTakeover(new MigrationService.Takeover(MigrationService.Kind.CONTESTED, StoneCutterUtils.getId(premiumProfile), username));
         // With allow-case-insensitive-username=false, the letter case of the offline account can differ
         PlayerEntryV1 playerData = PlayersCache.get(username);
         String offlineName = playerData != null ? playerData.username : username;
         LogInfo("Premium player " + username + " joins in the offline account " + offlineName);
-        //? if >=26.4 {
         this.resolvedUserProfile = getGameProfile(offlineName);
-        //?} elif >= 1.20.2 {
-        /*this.authenticatedProfile = getGameProfile(offlineName);
-        *///?} else {
-        /*this.gameProfile = getGameProfile(offlineName);
-        *///?}
     }
 
     @Unique
     private void allowOfflineLogin(String name, CallbackInfo ci) {
-        //? if >=26.4 {
         this.resolvedUserProfile = getGameProfile(name);
-        //?} elif >= 1.20.2 {
-        /*this.authenticatedProfile = getGameProfile(name);
-        *///?} else {
-        /*this.gameProfile = getGameProfile(name);
-        *///?}
         // Set the state after the profile: tick() on the server thread reads the profile when it sees the state
         state = getReadyState();
         ci.cancel();
@@ -186,24 +150,10 @@ public abstract class ServerLoginPacketListenerImplMixin {
 
     // forced-offline-uuid: replace the profile before tick() reads it and sends it to the client.
     // QUERY_START of Fabric API is too late: since 1.20.2, tick() reads the profile before that event.
-    //? if >=26.4 {
     @ModifyVariable(method = {"startOfflineClientVerification", "applyConnectionEncryption"}, at = @At("HEAD"), argsOnly = true, require = 2)
     private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
         return EasyAuth.extendedConfig.forcedOfflineUuid ? getOfflineProfile(profile) : profile;
     }
-    //?} elif >= 1.20.2 {
-    /*@ModifyVariable(method = "startClientVerification", at = @At("HEAD"), argsOnly = true)
-    private GameProfile easyauth$forceOfflineUuid(GameProfile profile) {
-        return EasyAuth.extendedConfig.forcedOfflineUuid ? getOfflineProfile(profile) : profile;
-    }
-    *///?} else {
-    /*@Inject(method = "tick()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;handleAcceptedLogin()V"))
-    private void easyauth$forceOfflineUuid(CallbackInfo ci) {
-        if (EasyAuth.extendedConfig.forcedOfflineUuid) {
-            this.gameProfile = getOfflineProfile(this.gameProfile);
-        }
-    }
-    *///?}
 
     @Unique
     private static GameProfile getOfflineProfile(GameProfile profile) {
@@ -224,19 +174,11 @@ public abstract class ServerLoginPacketListenerImplMixin {
                 LogError("Invalid forced UUID for player " + name + ": " + playerData.forcedUuid, e);
             }
         }
-        //? if >= 1.20.2 {
         return new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
-        //?} else {
-        /*return new GameProfile(null, name);
-        *///?}
     }
 
     @Unique
     private ServerLoginPacketListenerImpl.State getReadyState() {
-        //? if >= 1.20.2 {
         return ServerLoginPacketListenerImpl.State.VERIFYING;
-        //?} else {
-        /*return ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT;
-        *///?}
     }
 }

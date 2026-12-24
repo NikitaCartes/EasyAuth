@@ -4,22 +4,15 @@ import com.google.common.net.InetAddresses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.nbt.CompoundTag;
-//? if < 1.21.6 {
-/*import net.minecraft.nbt.DoubleTag;
-import net.minecraft.nbt.FloatTag;
-import net.minecraft.nbt.ListTag;
-*///?}
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-//? if >= 1.21.6 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-//?}
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -31,9 +24,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if < 1.21.11 {
-/*import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-*///?}
 import xyz.nikitacartes.easyauth.event.AuthEventHandler;
 import xyz.nikitacartes.easyauth.integrations.FloodgateApiHelper;
 import xyz.nikitacartes.easyauth.integrations.VanishIntegration;
@@ -72,11 +62,7 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     private UUID ridingEntityUUID = null;
 
     @Unique
-    //? if >= 1.21.6 {
     private ValueInput rootVehicle = null;
-    //?} else {
-    /*private CompoundTag rootVehicle = null;
-    *///?}
 
     @Unique
     private boolean wasDead = false;
@@ -99,7 +85,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     @Unique
     private MigrationService.Takeover takeover = null;
 
-    //? if >= 1.21.9 {
     @Override
     public void easyAuth$savePlayerInfo() {
         ridingEntityUUID = player.getVehicle() != null ? player.getVehicle().getUUID() : null;
@@ -109,7 +94,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
             LogDebug(String.format("Saving vehicle of player %s as %s", username, ridingEntityUUID));
         }
     }
-    //?}
 
     @Override
     public void easyAuth$saveTrueLocation() {
@@ -182,7 +166,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     }
 
     // A player who waits for login stands at the world spawn. Write the true location, or /stop and crashes keep the player there.
-    //? if >= 1.21.6 {
     @Override
     public void easyAuth$writeTrueLocation(ValueOutput output) {
         if (isAuthenticated || lastLocation == null || lastLocation.position == null) {
@@ -195,27 +178,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
             rootVehicle.read("RootVehicle", CompoundTag.CODEC).ifPresent(vehicle -> output.store("RootVehicle", CompoundTag.CODEC, vehicle));
         }
     }
-    //?} else {
-    /*@Override
-    public void easyAuth$writeTrueLocation(CompoundTag tag) {
-        if (isAuthenticated || lastLocation == null || lastLocation.position == null) {
-            return;
-        }
-        tag.putString("Dimension", (lastLocation.dimension == null ? Level.OVERWORLD : lastLocation.dimension).location().toString());
-        ListTag position = new ListTag();
-        position.add(DoubleTag.valueOf(lastLocation.position.x));
-        position.add(DoubleTag.valueOf(lastLocation.position.y));
-        position.add(DoubleTag.valueOf(lastLocation.position.z));
-        tag.put("Pos", position);
-        ListTag rotation = new ListTag();
-        rotation.add(FloatTag.valueOf(lastLocation.yaw));
-        rotation.add(FloatTag.valueOf(lastLocation.pitch));
-        tag.put("Rotation", rotation);
-        if (rootVehicle != null) {
-            tag.merge(rootVehicle);
-        }
-    }
-    *///?}
 
     /**
      * Gets the text which tells the player
@@ -344,7 +306,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     }
 
     // Player item dropping
-    //? if >= 1.21.11 {
     @Inject(method = "drop(Z)V", at = @At("HEAD"), cancellable = true)
     private void dropSelectedItem(boolean entireStack, CallbackInfo ci) {
         InteractionResult result = AuthEventHandler.onDropItem(player);
@@ -353,16 +314,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
             ci.cancel();
         }
     }
-    //?} else {
-    /*@Inject(method = "drop(Z)Z", at = @At("HEAD"), cancellable = true)
-    private void dropSelectedItem(boolean dropEntireStack, CallbackInfoReturnable<Boolean> cir) {
-        InteractionResult result = AuthEventHandler.onDropItem(player);
-
-        if (result == InteractionResult.FAIL) {
-            cir.setReturnValue(false);
-        }
-    }
-    *///?}
 
     @Inject(method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V", at = @At("RETURN"))
     private void copyFrom(ServerPlayer oldPlayer, boolean alive, CallbackInfo ci) {
@@ -432,7 +383,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
         this.ridingEntityUUID = ridingEntityUUID;
     }
 
-    //? if >= 1.21.6 {
     public ValueInput easyAuth$getRootVehicle() {
         return rootVehicle;
     }
@@ -440,15 +390,6 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     public void easyAuth$setRootVehicle(ValueInput rootVehicle) {
         this.rootVehicle = rootVehicle;
     }
-    //?} else {
-    /*public CompoundTag easyAuth$getRootVehicle() {
-        return rootVehicle;
-    }
-
-    public void easyAuth$setRootVehicle(CompoundTag rootVehicle) {
-        this.rootVehicle = rootVehicle;
-    }
-    *///?}
 
     public boolean easyAuth$wasDead() {
         return wasDead;
@@ -487,4 +428,3 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
     }
 
 }
-

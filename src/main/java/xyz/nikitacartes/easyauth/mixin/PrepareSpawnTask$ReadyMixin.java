@@ -1,4 +1,3 @@
-//? if >= 1.21.9 {
 package xyz.nikitacartes.easyauth.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -19,19 +18,11 @@ import static xyz.nikitacartes.easyauth.EasyAuth.config;
 @Mixin(targets = "net.minecraft.server.network.config.PrepareSpawnTask$Ready")
 public abstract class PrepareSpawnTask$ReadyMixin {
 
-    // NeoForge (and Fabric 26.1+) name the synthetic outer-class reference `this$0`;
-    // older Fabric uses the intermediary `field_61141`. The alias lets one declaration match both.
     @Final
-    @Shadow(remap = false, aliases = {"this$0"})
-    PrepareSpawnTask field_61141;
+    @Shadow
+    PrepareSpawnTask this$0;
 
-    // NeoForge (always Mojmap) and deobfuscated Fabric 26.1 use the official lambda name;
-    // only obfuscated Fabric (<26.1) uses the intermediary lambda name.
-    //? if neoforge || >=26 {
     @WrapOperation(method = "lambda$spawn$1(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/storage/ValueInput;)V",
-    //?} else {
-    /*@WrapOperation(method = "method_72303(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/storage/ValueInput;)V",
-    *///?}
         at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;loadAndSpawnParentVehicle(Lnet/minecraft/world/level/storage/ValueInput;)V"))
     private static void doNotMountPlayerToVehicle(ServerPlayer instance, ValueInput view, Operation<Void> original) {
         if (config.hidePlayerCoords && !((PlayerAuth) instance).easyAuth$isAuthenticated()) {
@@ -45,10 +36,9 @@ public abstract class PrepareSpawnTask$ReadyMixin {
     private ServerPlayer saveRealCoordinates(ServerPlayer original) {
         PlayerAuth player = (PlayerAuth) original;
 
-        player.easyAuth$setLastLocation(((PrepareSpawnTaskInterface) field_61141).easyAuth$getSpawnData());
+        player.easyAuth$setLastLocation(((PrepareSpawnTaskInterface) this$0).easyAuth$getSpawnData());
         player.easyAuth$setSkipAuth();
 
         return original;
     }
 }
-//?}

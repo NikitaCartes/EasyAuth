@@ -1,35 +1,20 @@
 package xyz.nikitacartes.easyauth.event;
 
-//? if < 1.21.9 {
-/*import com.mojang.authlib.GameProfile;
-*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
-//? if >= 1.20.2 {
 import net.minecraft.network.protocol.common.*;
-//?}
-//? if >= 1.20.5 {
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket;
-//?} else {
-/*import net.minecraft.network.protocol.status.ServerboundPingRequestPacket;
-*///?}
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
-//? if >= 1.21.9 {
 import net.minecraft.server.players.NameAndId;
-//?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
-//? if < 1.21.2 {
-/*import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.item.ItemStack;
-*///?}
 import xyz.nikitacartes.easyauth.integrations.VanishIntegration;
 import xyz.nikitacartes.easyauth.storage.PlayerEntryV1;
 import xyz.nikitacartes.easyauth.integrations.FloodgateApiHelper;
@@ -73,24 +58,14 @@ public class AuthEventHandler {
                 || packet instanceof ServerboundCommandSuggestionPacket
                 || packet instanceof ServerboundChatCommandPacket
                 || packet instanceof ServerboundPingRequestPacket
-                //? if >= 1.21.5 {
                 || packet instanceof ServerboundPlayerLoadedPacket
-                //?}
-                //? if >= 1.21.2 {
                 || packet instanceof ServerboundClientTickEndPacket
-                //?}
-                //? if >= 1.20.5 {
                 || packet instanceof ServerboundCookieResponsePacket
                 || packet instanceof ServerboundChatCommandSignedPacket
-                //?}
-                //? if >= 1.20.2 {
                 || packet instanceof ServerboundPongPacket
                 || packet instanceof ServerboundClientInformationPacket
                 || packet instanceof ServerboundChunkBatchReceivedPacket
                 || packet instanceof ServerboundConfigurationAcknowledgedPacket
-                //?} else {
-                /*|| packet instanceof ServerboundPongPacket
-                *///?}
         ) {
             return true;
         }
@@ -122,11 +97,7 @@ public class AuthEventHandler {
             return true;
         }
 
-        //? if >=26.3 {
         if (packet instanceof ServerboundPunchPacket) {
-        //?} else {
-        /*if (packet instanceof ServerboundSwingPacket) {
-        *///?}
             return extendedConfig.allowBlockInteraction || extendedConfig.allowEntityInteraction || extendedConfig.allowEntityAttacking;
         }
         
@@ -169,13 +140,7 @@ public class AuthEventHandler {
                 return true;
             }
 
-            //? if >= 1.20.5 {
             String customPacketIdentifier = ((ServerboundCustomPayloadPacket) packet).payload().type().id().toString();
-            //?} else if >= 1.20.2 {
-            /*String customPacketIdentifier = ((ServerboundCustomPayloadPacket) packet).payload().id().toString();
-            *///?} else {
-            /*String customPacketIdentifier = ((ServerboundCustomPayloadPacket) packet).getIdentifier().toString();
-             *///?}
 
             if (isAllowedCustomPacket(customPacketIdentifier)) {
                 return true;
@@ -186,7 +151,6 @@ public class AuthEventHandler {
             }
         }
 
-        //? if >= 1.21.6 {
         if (packet instanceof ServerboundCustomClickActionPacket) {
             if (extendedConfig.allowCustomPackets) {
                 return true;
@@ -194,7 +158,6 @@ public class AuthEventHandler {
 
             return extendedConfig.allowCustomPacketsForNonOp && !isAdministratorCached(player);
         }
-        //?}
 
         return false;
     }
@@ -226,11 +189,7 @@ public class AuthEventHandler {
      * @param manager PlayerList
      * @return Component if player should be disconnected
      */
-    //? if >= 1.21.9 {
     public static Component checkCanPlayerJoinServer(NameAndId profile, PlayerList manager, SocketAddress socketAddress) {
-    //?} else {
-    /*public static Component checkCanPlayerJoinServer(GameProfile profile, PlayerList manager, SocketAddress socketAddress) {
-    *///?}
         // Getting the player. By this point, the player's game profile has been authenticated so the UUID is legitimate.
         String incomingPlayerUsername = StoneCutterUtils.getName(profile);
         Player onlinePlayer = getOnlinePlayer(manager, incomingPlayerUsername);
@@ -544,7 +503,6 @@ public class AuthEventHandler {
     }
 
     // Using an item
-    //? if >= 1.21.2 {
     public static InteractionResult onUseItem(Player player) {
         if (!((PlayerAuth) player).easyAuth$isAuthenticated() && !extendedConfig.allowItemUsing) {
             ((PlayerAuth) player).easyAuth$sendAuthMessage();
@@ -553,16 +511,6 @@ public class AuthEventHandler {
 
         return InteractionResult.PASS;
     }
-    //?} else {
-    /*public static InteractionResultHolder<ItemStack> onUseItem(Player player) {
-        if (!((PlayerAuth) player).easyAuth$isAuthenticated() && !extendedConfig.allowItemUsing) {
-            ((PlayerAuth) player).easyAuth$sendAuthMessage();
-            return InteractionResultHolder.fail(ItemStack.EMPTY);
-        }
-
-        return InteractionResultHolder.pass(ItemStack.EMPTY);
-    }
-    *///?}
 
     // Dropping an item
     public static InteractionResult onDropItem(Player player) {

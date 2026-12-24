@@ -6,7 +6,7 @@
 - Optional session by player
 
 ---
-### Unreleased
+### 3.6.0
 ##### Minecraft 1.19.4, 1.20[.X], 1.21[.X], 26.[X] on Fabric and NeoForge (1.21+)
 #### Add
 - `offline-players-with-premium-nicknames` in `extended.conf`: what happens when an offline player uses a premium nickname ([wiki](https://github.com/NikitaCartes/EasyAuth/wiki/Premium-nickname-migration)):

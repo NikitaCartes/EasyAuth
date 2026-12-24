@@ -40,9 +40,9 @@ Build all supported versions at once:
 ./gradlew build
 ```
 
-If you want to add new feature, you can make pull request against `fabric-1.21.6` branch as it contains the latest changes from `stonecutter` branch:
+If you want to add new feature, you can make pull request against `fabric-26.4` branch as it contains the latest changes from `stonecutter-backport` branch:
 ```bash
-git checkout fabric-1.21.6
+git checkout fabric-26.4
 ./gradlew build
 ```
 ### Languages

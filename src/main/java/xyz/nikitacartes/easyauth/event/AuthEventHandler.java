@@ -529,6 +529,15 @@ public class AuthEventHandler {
         return InteractionResult.PASS;
     }
 
+    // Changing game mode (F3+F4 / F3+N)
+    public static InteractionResult onChangeGameMode(ServerPlayer player) {
+        if (!((PlayerAuth) player).easyAuth$isAuthenticated()) {
+            ((PlayerAuth) player).easyAuth$sendAuthMessage();
+            return InteractionResult.FAIL;
+        }
+        return InteractionResult.PASS;
+    }
+
     // Player movement
     public static InteractionResult onPlayerMove(ServerPlayer player) {
         // Player will fall if enabled (prevent fly kick)

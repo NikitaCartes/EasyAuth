@@ -276,6 +276,18 @@ public abstract class ServerPlayerMixin extends EntityMixin implements PlayerAut
                 VanishIntegration.setVanished(player, true);
             }
         }
+
+        if (player.connection != null && player.connection.isAcceptingMessages() && server != null && server.getPlayerList() != null) {
+            if (server.isSameThread()) {
+                server.getPlayerList().sendPlayerPermissionLevel(player);
+            } else {
+                server.execute(() -> {
+                    if (player.connection != null && player.connection.isAcceptingMessages() && server.getPlayerList() != null) {
+                        server.getPlayerList().sendPlayerPermissionLevel(player);
+                    }
+                });
+            }
+        }
     }
 
     @Inject(method = "doTick()V", at = @At("HEAD"), cancellable = true)

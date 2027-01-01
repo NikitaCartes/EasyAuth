@@ -107,6 +107,24 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
     }
 
+    //? if >= 1.21.6 {
+    @Inject(
+            method = "handleChangeGameMode(Lnet/minecraft/network/protocol/game/ServerboundChangeGameModePacket;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+                    shift = At.Shift.AFTER
+            ),
+            cancellable = true
+    )
+    private void onChangeGameMode(ServerboundChangeGameModePacket packet, CallbackInfo ci) {
+        InteractionResult result = AuthEventHandler.onChangeGameMode(this.player);
+        if (result == InteractionResult.FAIL) {
+            ci.cancel();
+        }
+    }
+    //?}
+
     //? if >= 1.20.2 {
     @WrapMethod(method = "handleChatSessionUpdate(Lnet/minecraft/network/protocol/game/ServerboundChatSessionUpdatePacket;)V")
     private void onPlayerSessionWrap(ServerboundChatSessionUpdatePacket packet, Operation<Void> original) {

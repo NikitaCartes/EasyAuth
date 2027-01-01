@@ -20,6 +20,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+//? if >= 1.21.11 {
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+//?}
 //? if >= 1.21.9 {
 import net.minecraft.server.players.NameAndId;
 //?}
@@ -371,6 +374,32 @@ public abstract class PlayerListMixin {
     private void onPlayerLeave(ServerPlayer serverPlayerEntity, CallbackInfo ci) {
         AuthEventHandler.onPlayerLeave(serverPlayerEntity);
     }
+
+    //? if >= 1.21.11 {
+    @ModifyVariable(
+            method = "sendPlayerPermissionLevel(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/permissions/LevelBasedPermissionSet;)V",
+            at = @At("HEAD"),
+            argsOnly = true
+    )
+    private LevelBasedPermissionSet easyAuth$hidePermissionLevelUntilAuth(LevelBasedPermissionSet permissionLevel, @Local(argsOnly = true) ServerPlayer player) {
+        if (!((PlayerAuth) player).easyAuth$isAuthenticated()) {
+            return LevelBasedPermissionSet.ALL;
+        }
+        return permissionLevel;
+    }
+    //?} else {
+    /*@ModifyVariable(
+            method = "sendPlayerPermissionLevel(Lnet/minecraft/server/level/ServerPlayer;I)V",
+            at = @At("HEAD"),
+            argsOnly = true
+    )
+    private int easyAuth$hidePermissionLevelUntilAuth(int permLevel, @Local(argsOnly = true) ServerPlayer player) {
+        if (!((PlayerAuth) player).easyAuth$isAuthenticated()) {
+            return 0;
+        }
+        return permLevel;
+    }
+    *///?}
 
     //? if >= 1.21.9 {
     @Inject(method = "canPlayerLogin(Ljava/net/SocketAddress;Lnet/minecraft/server/players/NameAndId;)Lnet/minecraft/network/chat/Component;", at = @At("HEAD"), cancellable = true)
